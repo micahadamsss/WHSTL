@@ -1,0 +1,108 @@
+@import "./tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  height: 100%;
+  font-family: var(--font-ui);
+  background: var(--ambient-base);
+  color: var(--mist);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  overflow: hidden;
+}
+
+/* Radix controls ship their own font. Use the same face as the rest of the app. */
+.radix-themes {
+  --default-font-family: var(--font-ui);
+  --heading-font-family: var(--font-ui);
+}
+
+.app-shell {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  height: 100vh;
+  padding: 8px 10px 10px;
+  overflow: hidden;
+}
+
+.app-shell__column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.app-shell__workspace {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Footage select and tagging setup sit above the player; clip info sits below it. */
+.middle-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.above-player {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  flex: 0 0 auto;
+  align-items: stretch;
+}
+
+.middle-stack__player {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.middle-stack .clip-info {
+  flex: 0 0 auto;
+}
+
+.middle-stack .clip-info--open {
+  flex: 0 1 38%;
+  max-height: none;
+  min-height: 0;
+}
+
+/* Resizable panels stretch whatever they hold to their full size. */
+.layout-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.layout-panel > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mist-muted);
+}

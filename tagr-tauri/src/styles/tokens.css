@@ -1,0 +1,15 @@
+:root {
+  --ambient-base: #000000;
+  --ambient-purple: #310a57;
+  --ambient-gold: #f5c65d;
+  --mist: #f2f4f8;
+  --mist-muted: #9ca3af;
+  --panel-border: rgba(255, 255, 255, 0.12);
+  --panel-border-bright: rgba(255, 255, 255, 0.18);
+  --panel-surface: rgba(255, 255, 255, 0.03);
+  --panel-surface-solid: #0a0a0c;
+  --radius-panel: 26px;
+  --radius-card: 20px;
+  --signal: #8b9bff;
+  --font-ui: "SF Pro Display", "Inter", system-ui, sans-serif;
+}

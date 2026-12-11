@@ -1,0 +1,36 @@
+.footage-select__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 16px;
+}
+
+.panel-button.rt-Button {
+  width: 100%;
+  height: 30px;
+  min-height: 30px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.panel-button__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-button--active.rt-Button {
+  color: var(--ambient-gold);
+  background: rgba(245, 198, 93, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(245, 198, 93, 0.55);
+}
+
+.panel-button--active.rt-Button:hover {
+  background: rgba(245, 198, 93, 0.2);
+}

@@ -1,0 +1,46 @@
+/* The handle is the gap between panels; it only shows itself on hover or drag. */
+.resize-handle {
+  position: relative;
+  flex: 0 0 10px;
+  outline: none;
+}
+
+.resize-handle--x {
+  cursor: col-resize;
+}
+
+.resize-handle--y {
+  cursor: row-resize;
+}
+
+.resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.38);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 140ms ease;
+}
+
+.resize-handle--x::after {
+  width: 3px;
+  height: 56px;
+}
+
+.resize-handle--y::after {
+  width: 56px;
+  height: 3px;
+}
+
+.resize-handle[data-resize-handle-state="hover"]::after,
+.resize-handle:focus-visible::after {
+  opacity: 1;
+}
+
+.resize-handle[data-resize-handle-state="drag"]::after {
+  opacity: 1;
+  background: rgba(139, 155, 255, 0.75);
+}

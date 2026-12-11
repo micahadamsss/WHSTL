@@ -1,0 +1,41 @@
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--ambient-base);
+}
+
+.ambient__base {
+  position: absolute;
+  inset: 0;
+  background: var(--ambient-base);
+}
+
+.ambient__bloom {
+  position: absolute;
+  width: min(76vw, 940px);
+  height: min(62vw, 760px);
+  border-radius: 50%;
+  filter: blur(78px);
+  opacity: 1;
+}
+
+.ambient__bloom--purple {
+  left: calc(min(38vw, 470px) * -1);
+  bottom: calc(min(31vw, 380px) * -1);
+  background: radial-gradient(
+    circle,
+    #8a3ec4 0%,
+    var(--ambient-purple) 34%,
+    transparent 66%
+  );
+}
+
+.ambient__bloom--gold {
+  right: calc(min(38vw, 470px) * -1);
+  top: calc(min(31vw, 380px) * -1);
+  background: radial-gradient(circle, #ffe7a3 0%, var(--ambient-gold) 32%, transparent 62%);
+  opacity: 0.72;
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 48 48" fill="none" color="#FFFFFF">
+  <title>Tagr mark (outline uses currentColor; set color on the element to tint)</title>
+  <path d="M9 14a5 5 0 0 1 5-5h13l14 15-14 15H14a5 5 0 0 1-5-5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+  <circle cx="17" cy="24" r="3" fill="#F2C14E"/>
+  <path d="M25 24h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

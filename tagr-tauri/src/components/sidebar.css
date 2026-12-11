@@ -1,0 +1,114 @@
+.sidebar {
+  align-self: stretch;
+  width: 188px;
+  transition: width 180ms ease;
+}
+
+.sidebar--collapsed {
+  width: 56px;
+}
+
+.sidebar .glass-panel__inner {
+  gap: 14px;
+  padding: 12px 10px;
+}
+
+.sidebar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  padding-left: 4px;
+}
+
+.sidebar--collapsed .sidebar__head {
+  justify-content: center;
+  padding-left: 0;
+}
+
+.sidebar__brand.tagr-logo {
+  flex: 1;
+  min-width: 0;
+}
+
+.tagr-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tagr-logo__word {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--mist);
+}
+
+.sidebar__icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mist-muted);
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.sidebar__icon:hover,
+.sidebar__icon--on {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--mist);
+}
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--mist-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.sidebar--collapsed .sidebar__item {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar__item--active {
+  border-color: rgba(139, 155, 255, 0.35);
+  background: rgba(139, 155, 255, 0.18);
+  color: var(--mist);
+}
+
+.sidebar__footer {
+  display: flex;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.sidebar--collapsed .sidebar__footer {
+  flex-direction: column;
+  align-items: center;
+}

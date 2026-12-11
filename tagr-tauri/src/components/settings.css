@@ -1,0 +1,165 @@
+.setup-dialog .settings-dialog__card.glass-panel {
+  width: min(1240px, calc(100vw - 64px));
+  height: min(860px, calc(100vh - 64px));
+}
+
+.settings-dialog__layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 28px;
+}
+
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  align-content: start;
+  gap: 4px;
+  min-height: 0;
+  padding: 4px 18px 0 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.settings-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--mist-muted);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-nav__item svg {
+  flex: 0 0 auto;
+}
+
+.settings-nav__item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--mist);
+}
+
+.settings-nav__item--on,
+.settings-nav__item--on:hover {
+  border-color: rgba(139, 155, 255, 0.35);
+  background: rgba(139, 155, 255, 0.18);
+  color: var(--mist);
+}
+
+.settings-dialog__body {
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 8px 0 0;
+}
+
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.settings-page h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--mist);
+}
+
+.settings-page p,
+.settings-page li {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--mist);
+}
+
+.settings-page ol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(420px, 100%);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mist-muted);
+}
+
+.settings-account__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-note,
+.settings-status {
+  font-size: 13px;
+  color: var(--ambient-gold);
+}
+
+.settings-status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.guide h2 {
+  margin: 0 0 22px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--mist);
+}
+
+.guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-item__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.guide-item__num {
+  flex: 0 0 auto;
+  min-width: 1.6em;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--ambient-gold);
+}
+
+.guide-item__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mist);
+}
+
+.guide-item__body {
+  margin: 6px 0 0 2.4em;
+  max-width: 62ch;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--mist);
+}

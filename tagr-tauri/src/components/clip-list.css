@@ -1,0 +1,462 @@
+.clip-list-shell .glass-panel__inner {
+  padding: 10px 10px 8px;
+}
+
+.clip-list__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 8px;
+}
+
+.clip-list__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.clip-list__dash {
+  flex: 0 0 auto;
+}
+
+.clip-bin__tools {
+  display: flex;
+  align-items: center;
+  height: 18px;
+  gap: 8px;
+}
+
+.clip-bin__views {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  gap: 8px;
+}
+
+.clip-bin__view {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--mist);
+  cursor: pointer;
+  transition:
+    background 100ms ease,
+    border-color 100ms ease,
+    color 100ms ease;
+}
+
+.clip-bin__view:hover:not(.clip-bin__view--on) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.clip-bin__view svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.clip-bin__view svg rect {
+  fill: none;
+  stroke: currentColor;
+}
+
+.clip-bin__view--on {
+  border-color: transparent;
+  background: var(--ambient-gold);
+  color: #2a2416;
+}
+
+.clip-bin__sort {
+  display: flex;
+  align-items: center;
+  width: 92px;
+  height: 18px;
+}
+
+.clip-bin__sort .glass-select__trigger.rt-SelectTrigger {
+  height: 18px;
+  min-height: 18px;
+  max-height: 18px;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 18px;
+  border-radius: 5px;
+}
+
+.clip-bin__sort .rt-SelectIcon {
+  width: 10px;
+  height: 10px;
+}
+
+.clip-bin__size {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+}
+
+.clip-bin__size-range {
+  width: 58px;
+  height: 18px;
+  margin: 0;
+  appearance: none;
+  background:
+    linear-gradient(var(--ambient-gold), var(--ambient-gold)) 0 50% / var(--fill, 0%) 3px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.22)) 0 50% / 100% 3px no-repeat;
+  cursor: pointer;
+}
+
+.clip-bin__size-range::-webkit-slider-runnable-track {
+  height: 3px;
+  background: transparent;
+}
+
+.clip-bin__size-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 8px;
+  margin-top: -2.5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ambient-gold);
+  box-shadow: 0 0 0 2px rgba(18, 18, 22, 0.85);
+}
+
+.clip-bin__size-range::-moz-range-track {
+  height: 3px;
+  border: 0;
+  background: transparent;
+}
+
+.clip-bin__size-range::-moz-range-thumb {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ambient-gold);
+}
+
+.clip-list__meta {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.clip-list__count {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proxy-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mist-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  transition:
+    opacity 420ms ease,
+    transform 420ms ease;
+}
+
+.proxy-status--leave {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.proxy-status__label {
+  display: grid;
+}
+
+.proxy-status__label span {
+  grid-area: 1 / 1;
+  transition: opacity 220ms ease;
+}
+
+.proxy-status__label span:last-child {
+  opacity: 0;
+}
+
+.proxy-status--done .proxy-status__label span:first-child {
+  opacity: 0;
+}
+
+.proxy-status--done .proxy-status__label span:last-child {
+  opacity: 1;
+  color: var(--ambient-gold);
+}
+
+.proxy-status--done .proxy-donut circle.proxy-donut__fill {
+  stroke: var(--ambient-gold);
+}
+
+.proxy-status__mark {
+  display: grid;
+  width: 14px;
+  height: 14px;
+  place-items: center;
+}
+
+.proxy-status__mark .proxy-dots,
+.proxy-check {
+  grid-area: 1 / 1;
+}
+
+.proxy-check {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ambient-gold);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  opacity: 0;
+}
+
+.proxy-status--done .proxy-dots {
+  animation: proxy-dots-out 220ms ease forwards;
+}
+
+.proxy-status--done .proxy-check {
+  animation: proxy-check-in 320ms ease 80ms forwards;
+}
+
+@keyframes proxy-dots-out {
+  to {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes proxy-check-in {
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+.proxy-donut {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.proxy-donut circle {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 2;
+}
+
+.proxy-donut circle.proxy-donut__fill {
+  stroke: var(--signal);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset 200ms linear;
+}
+
+.proxy-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.proxy-dots span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.3;
+  animation: proxy-dot 1s infinite ease-in-out;
+}
+
+.proxy-dots span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.proxy-dots span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes proxy-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+.clip-list__scroll-root {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(14px) saturate(1.08);
+  backdrop-filter: blur(14px) saturate(1.08);
+}
+
+.clip-list__viewport {
+  height: 100%;
+}
+
+/* Radix sizes this wrapper as a table, which stretches the gallery and the list. */
+.clip-list__viewport > div {
+  display: block !important;
+  width: 100%;
+  min-width: 0 !important;
+}
+
+.clip-list__empty {
+  margin: 0;
+  padding: 24px 12px;
+  font-size: 12px;
+  color: var(--mist-muted);
+  text-align: center;
+}
+
+.clip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.clip-list--gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(112px * var(--clip-scale, 1)), 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.clip-row--tile {
+  min-width: 0;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px;
+}
+
+.clip-row--tile .clip-row__thumb {
+  flex: none;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+}
+
+.clip-row--tile .clip-row__name {
+  display: block;
+  width: 100%;
+  height: 16px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clip-row {
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mist);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 100ms ease,
+    background 100ms ease,
+    box-shadow 100ms ease;
+}
+
+.clip-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.clip-row--selected,
+.clip-row--selected:hover {
+  border-color: rgba(245, 198, 93, 0.55);
+  background: transparent;
+  box-shadow: 0 0 3px rgba(245, 198, 93, 0.1);
+}
+
+.clip-row--primary,
+.clip-row--primary:hover {
+  border-color: var(--ambient-gold);
+  background: transparent;
+  box-shadow: 0 0 3px rgba(245, 198, 93, 0.14);
+}
+
+.clip-row:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 1px;
+}
+
+.clip-row__thumb {
+  flex: 0 0 calc(42px * var(--clip-scale, 1));
+  height: calc(24px * var(--clip-scale, 1));
+  overflow: hidden;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #141416, #050506);
+}
+
+.clip-row__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.clip-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clip-list__scrollbar {
+  display: flex;
+  width: 8px;
+  padding: 8px 2px;
+  touch-action: none;
+}
+
+.clip-list__scroll-thumb {
+  flex: 1;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22);
+}
