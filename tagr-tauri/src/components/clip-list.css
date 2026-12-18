@@ -4,9 +4,11 @@
 
 .clip-list__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  column-gap: 16px;
+  row-gap: 8px;
   padding: 0 8px 8px;
 }
 
@@ -14,7 +16,10 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
+  flex: 0 1 auto;
+  max-width: 100%;
   min-width: 0;
+  white-space: nowrap;
 }
 
 .clip-list__dash {
@@ -24,8 +29,9 @@
 .clip-bin__tools {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
   height: 18px;
-  gap: 8px;
+  gap: 12px;
 }
 
 .clip-bin__views {
@@ -79,6 +85,7 @@
 .clip-bin__sort {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
   width: 92px;
   height: 18px;
 }
@@ -145,28 +152,21 @@
   background: var(--ambient-gold);
 }
 
-.clip-list__rebuild {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--mist-muted);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-}
-
-.clip-list__rebuild:hover {
-  color: var(--ambient-gold);
-}
-
 .clip-list__meta {
   margin-left: auto;
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
+  justify-content: flex-end;
+  flex: 1 1 auto;
+  column-gap: 16px;
+  row-gap: 8px;
+  max-width: 100%;
+  min-width: min(100%, max-content);
+}
+
+.clip-list__meta:has(.proxy-status) {
+  justify-content: space-between;
 }
 
 .clip-list__count {
@@ -179,7 +179,8 @@
 .proxy-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  flex: 0 0 auto;
+  gap: 8px;
   color: var(--mist-muted);
   font-size: 12px;
   white-space: nowrap;

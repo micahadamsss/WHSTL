@@ -32,7 +32,6 @@ type ClipListProps = {
   proxyReady?: boolean;
   /** Camera files that AVFoundation and ffmpeg both failed to open. */
   unplayable?: string[];
-  onRebuildProxies?: () => void;
 };
 
 function ProxyStatus({
@@ -78,7 +77,7 @@ function ProxyStatus({
     <span className={phase === "leave" ? "proxy-status proxy-status--done proxy-status--leave" : done ? "proxy-status proxy-status--done" : "proxy-status"}>
       <ProxyDonut progress={done ? 1 : progress} />
       <span className="proxy-status__label">
-        <span>Generating proxies</span>
+        <span>building proxies</span>
         <span>Proxies ready</span>
       </span>
       <span className="proxy-status__mark" aria-hidden>
@@ -114,7 +113,6 @@ export function ClipList({
   proxyProgress = 0,
   proxyReady = false,
   unplayable = [],
-  onRebuildProxies,
 }: ClipListProps) {
   const selected = new Set(selectedIndices);
   const blocked = new Set(unplayable);
@@ -151,11 +149,6 @@ export function ClipList({
         </div>
         <div className="clip-list__meta">
           <ProxyStatus active={proxyActive} progress={proxyProgress} ready={proxyReady} />
-          {count > 0 && onRebuildProxies && (
-            <button type="button" className="clip-list__rebuild" onClick={onRebuildProxies}>
-              Rebuild proxies
-            </button>
-          )}
           <div className="clip-bin__tools">
             <div className="clip-bin__size">
               <input

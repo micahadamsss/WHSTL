@@ -396,7 +396,6 @@ export default function App() {
                   proxyProgress={footage.proxyProgress}
                   proxyReady={footage.proxyReady}
                   unplayable={footage.unplayable}
-                  onRebuildProxies={() => void footage.rebuildProxies()}
                 />
               </Panel>
               <ResizeHandle axis="y" />

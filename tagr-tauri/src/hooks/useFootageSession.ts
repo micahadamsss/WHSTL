@@ -4,7 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClipFile } from "../types/clip";
 import type { DeletedClipUndo, RenameRequest, RenameResult } from "./useTaggingSession";
-import { clearPreviewCache, invalidatePlaybackCache, warmClips } from "../lib/previews";
+import { clearPreviewCache, warmClips } from "../lib/previews";
 import { proxyCacheGb } from "../lib/proxyCache";
 import { isTauri } from "../lib/tauriEnv";
 
@@ -49,7 +49,6 @@ export function useFootageSession() {
   const [readyScan, setReadyScan] = useState(0);
   const [proxyProgress, setProxyProgress] = useState(1);
   const [proxyReady, setProxyReady] = useState(false);
-  const [proxyGeneration, setProxyGeneration] = useState(0);
   const [unplayable, setUnplayable] = useState<string[]>([]);
   const batchRef = useRef(0);
   const proxyRun = useRef(0);
@@ -205,7 +204,7 @@ export function useFootageSession() {
     return () => {
       cancelled = true;
     };
-  }, [proxyActive, scanId, proxyGeneration]);
+  }, [proxyActive, scanId]);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -381,16 +380,6 @@ export function useFootageSession() {
     void invoke("focus_proxy", { path: selectedPath });
   }, [selectedPath]);
 
-  const rebuildProxies = useCallback(async () => {
-    if (!isTauri()) return;
-    await invoke("clear_proxies");
-    invalidatePlaybackCache();
-    setProxyReady(false);
-    setProxyProgress(0);
-    setReadyScan(-1);
-    setProxyGeneration((current) => current + 1);
-  }, []);
-
   return {
     folderPath,
     clips,
@@ -417,6 +406,5 @@ export function useFootageSession() {
     proxyProgress,
     proxyReady,
     unplayable,
-    rebuildProxies,
   };
 }
