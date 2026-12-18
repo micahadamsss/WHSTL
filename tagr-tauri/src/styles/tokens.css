@@ -20,9 +20,6 @@
     rgba(28, 16, 46, 0.94) 0%,
     rgba(10, 6, 18, 0.96) 100%
   );
-  --glass-shadow:
-    0 14px 44px rgba(0, 0, 0, 0.38),
-    0 0 36px color-mix(in srgb, var(--ambient-purple) 28%, transparent);
   --control-bg: rgba(0, 0, 0, 0.32);
   --control-border: rgba(255, 255, 255, 0.16);
   --control-hover: rgba(255, 255, 255, 0.08);
@@ -59,9 +56,6 @@
     rgba(255, 252, 247, 0.96) 0%,
     rgba(255, 248, 240, 0.94) 100%
   );
-  --glass-shadow:
-    0 14px 36px rgba(70, 40, 90, 0.12),
-    0 0 28px color-mix(in srgb, var(--ambient-purple) 32%, transparent);
   --control-bg: rgba(255, 255, 255, 0.72);
   --control-border: rgba(70, 40, 110, 0.18);
   --control-hover: rgba(70, 40, 110, 0.06);
@@ -95,9 +89,6 @@
     rgba(48, 18, 26, 0.95) 0%,
     rgba(16, 7, 10, 0.97) 100%
   );
-  --glass-shadow:
-    0 14px 44px rgba(0, 0, 0, 0.4),
-    0 0 32px color-mix(in srgb, var(--ambient-gold) 18%, transparent);
   --control-bg: rgba(0, 0, 0, 0.32);
   --control-border: rgba(255, 196, 160, 0.2);
   --control-hover: rgba(255, 180, 140, 0.1);
@@ -131,9 +122,6 @@
     rgba(12, 36, 50, 0.95) 0%,
     rgba(5, 12, 18, 0.97) 100%
   );
-  --glass-shadow:
-    0 14px 44px rgba(0, 0, 0, 0.4),
-    0 0 34px color-mix(in srgb, var(--ambient-gold) 16%, transparent);
   --control-bg: rgba(0, 0, 0, 0.32);
   --control-border: rgba(170, 220, 255, 0.2);
   --control-hover: rgba(150, 210, 255, 0.1);
@@ -167,9 +155,6 @@
     rgba(12, 36, 24, 0.95) 0%,
     rgba(5, 12, 8, 0.97) 100%
   );
-  --glass-shadow:
-    0 14px 44px rgba(0, 0, 0, 0.4),
-    0 0 32px color-mix(in srgb, var(--ambient-purple) 24%, transparent);
   --control-bg: rgba(0, 0, 0, 0.32);
   --control-border: rgba(190, 220, 170, 0.2);
   --control-hover: rgba(160, 210, 160, 0.1);

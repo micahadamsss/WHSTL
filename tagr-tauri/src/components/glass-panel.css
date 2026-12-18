@@ -8,10 +8,8 @@
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(22px) saturate(1.35);
   backdrop-filter: blur(22px) saturate(1.35);
-  box-shadow: var(--glass-shadow);
-  transition:
-    background 320ms ease,
-    box-shadow 320ms ease;
+  box-shadow: none;
+  transition: background 320ms ease;
 }
 
 .glass-panel::before {
