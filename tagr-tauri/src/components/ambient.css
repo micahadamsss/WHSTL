@@ -10,7 +10,19 @@
 .ambient__base {
   position: absolute;
   inset: 0;
-  background: var(--ambient-base);
+  background:
+    radial-gradient(
+      120% 85% at 0% 100%,
+      color-mix(in srgb, var(--ambient-purple) 78%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      95% 75% at 100% 0%,
+      color-mix(in srgb, var(--ambient-gold) 62%, transparent),
+      transparent 58%
+    ),
+    var(--ambient-base);
+  transition: background 420ms ease;
 }
 
 .ambient__bloom {
@@ -20,6 +32,7 @@
   border-radius: 50%;
   filter: blur(78px);
   opacity: 1;
+  transition: background 420ms ease, opacity 420ms ease;
 }
 
 .ambient__bloom--purple {
@@ -27,7 +40,7 @@
   bottom: calc(min(31vw, 380px) * -1);
   background: radial-gradient(
     circle,
-    #8a3ec4 0%,
+    color-mix(in srgb, var(--ambient-purple) 72%, white) 0%,
     var(--ambient-purple) 34%,
     transparent 66%
   );
@@ -36,6 +49,11 @@
 .ambient__bloom--gold {
   right: calc(min(38vw, 470px) * -1);
   top: calc(min(31vw, 380px) * -1);
-  background: radial-gradient(circle, #ffe7a3 0%, var(--ambient-gold) 32%, transparent 62%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ambient-gold) 55%, white) 0%,
+    var(--ambient-gold) 32%,
+    transparent 62%
+  );
   opacity: 0.72;
 }

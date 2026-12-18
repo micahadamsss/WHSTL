@@ -43,15 +43,70 @@
 }
 
 .settings-nav__item:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill-hover);
   color: var(--mist);
 }
 
 .settings-nav__item--on,
 .settings-nav__item--on:hover {
-  border-color: rgba(139, 155, 255, 0.35);
-  background: rgba(139, 155, 255, 0.18);
+  border-color: var(--active-border);
+  background: var(--fill-active);
   color: var(--mist);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--signal) 28%, transparent);
+}
+
+.appearance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 12px;
+  width: min(640px, 100%);
+}
+
+.appearance-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+  background: var(--control-bg);
+  color: var(--mist);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.appearance-card:hover {
+  border-color: color-mix(in srgb, var(--ambient-gold) 45%, var(--control-border));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--ambient-gold) 22%, transparent);
+}
+
+.appearance-card--on,
+.appearance-card--on:hover {
+  border-color: color-mix(in srgb, var(--ambient-gold) 70%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ambient-gold) 55%, transparent),
+    0 0 18px color-mix(in srgb, var(--ambient-gold) 28%, transparent);
+}
+
+.appearance-card__swatch {
+  display: block;
+  width: 100%;
+  height: 54px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.appearance-card__name {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.appearance-card__note {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mist-muted);
 }
 
 .settings-dialog__body {

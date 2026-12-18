@@ -106,3 +106,24 @@ body {
   text-transform: uppercase;
   color: var(--mist-muted);
 }
+
+button,
+.rt-Button,
+.rt-SelectTrigger {
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 180ms ease,
+    transform 120ms ease;
+}
+
+.sidebar__icon:active,
+.settings-nav__item:active,
+.appearance-card:active,
+.transport__button:active:not(:disabled),
+.clip-bin__view:active,
+.video-panel__autoplay:active,
+.panel-button.rt-Button:active {
+  transform: scale(0.97);
+}

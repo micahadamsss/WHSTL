@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@radix-ui/themes";
+import { useAppearance, type ThemeId } from "../lib/appearance";
 import { proxyCacheGb, storeProxyCacheGb } from "../lib/proxyCache";
 import "./settings.css";
 
 const NAME_KEY = "tagr.profileName";
 const EMAIL_KEY = "tagr.profileEmail";
 
-type SettingsTab = "guide" | "account" | "storage" | "subscription";
+type SettingsTab = "guide" | "appearance" | "account" | "storage" | "subscription";
 
 function MenuIcon({ children }: { children: ReactNode }) {
   return (
@@ -34,6 +35,16 @@ const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
       <MenuIcon>
         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
         <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+      </MenuIcon>
+    ),
+  },
+  {
+    id: "appearance",
+    label: "Appearance",
+    icon: (
+      <MenuIcon>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" />
       </MenuIcon>
     ),
   },
@@ -115,6 +126,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             </div>
             <div className="settings-dialog__body">
               {tab === "guide" && <HowTo />}
+              {tab === "appearance" && <Appearance />}
               {tab === "account" && <Account />}
               {tab === "storage" && <Storage />}
               {tab === "subscription" && <Subscription />}
@@ -179,6 +191,33 @@ function HowTo() {
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+function Appearance() {
+  const { theme, themes, setTheme } = useAppearance();
+
+  return (
+    <div className="settings-page">
+      <h2>Appearance</h2>
+      <p>Pick a scheme. Panels, type, and the background follow it, and the choice stays on this Mac.</p>
+      <div className="appearance-grid" role="listbox" aria-label="Color scheme">
+        {themes.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="option"
+            aria-selected={theme === item.id}
+            className={theme === item.id ? "appearance-card appearance-card--on" : "appearance-card"}
+            onClick={() => setTheme(item.id as ThemeId)}
+          >
+            <span className="appearance-card__swatch" style={{ background: item.preview }} />
+            <span className="appearance-card__name">{item.label}</span>
+            <span className="appearance-card__note">{item.note}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,15 +1,183 @@
-:root {
-  --ambient-base: #000000;
-  --ambient-purple: #310a57;
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ambient-base: #14081f;
+  --ambient-purple: #6d2eab;
   --ambient-gold: #f5c65d;
-  --mist: #f2f4f8;
-  --mist-muted: #9ca3af;
-  --panel-border: rgba(255, 255, 255, 0.12);
-  --panel-border-bright: rgba(255, 255, 255, 0.18);
-  --panel-surface: rgba(255, 255, 255, 0.03);
-  --panel-surface-solid: #0a0a0c;
+  --mist: #f4f1ea;
+  --mist-muted: #b3a9c4;
+  --panel-border: rgba(255, 255, 255, 0.14);
+  --panel-border-bright: rgba(255, 255, 255, 0.28);
+  --panel-surface: rgba(255, 255, 255, 0.04);
+  --panel-surface-solid: #120a1c;
+  --glass-bg: linear-gradient(
+    155deg,
+    rgba(32, 18, 52, 0.72) 0%,
+    rgba(12, 8, 20, 0.82) 100%
+  );
+  --dialog-bg: linear-gradient(
+    155deg,
+    rgba(28, 16, 46, 0.94) 0%,
+    rgba(10, 6, 18, 0.96) 100%
+  );
+  --glass-shadow:
+    0 14px 44px rgba(0, 0, 0, 0.38),
+    0 0 36px color-mix(in srgb, var(--ambient-purple) 28%, transparent);
+  --control-bg: rgba(0, 0, 0, 0.32);
+  --control-border: rgba(255, 255, 255, 0.16);
+  --control-hover: rgba(255, 255, 255, 0.08);
+  --fill-hover: rgba(255, 255, 255, 0.07);
+  --fill-active: color-mix(in srgb, var(--signal) 22%, transparent);
+  --active-border: color-mix(in srgb, var(--signal) 50%, transparent);
+  --thumb-bg: linear-gradient(135deg, #241430, #0c0812);
+  --well-bg: rgba(0, 0, 0, 0.45);
+  --well-border: rgba(255, 255, 255, 0.08);
   --radius-panel: 26px;
   --radius-card: 20px;
   --signal: #8b9bff;
   --font-ui: "SF Pro Display", "Inter", system-ui, sans-serif;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --ambient-base: #f4efe6;
+  --ambient-purple: #b9a0e8;
+  --ambient-gold: #b8862f;
+  --mist: #241c33;
+  --mist-muted: #6d6280;
+  --panel-border: rgba(70, 40, 110, 0.16);
+  --panel-border-bright: rgba(90, 50, 130, 0.28);
+  --panel-surface: rgba(255, 255, 255, 0.55);
+  --panel-surface-solid: #fffaf3;
+  --glass-bg: linear-gradient(
+    155deg,
+    rgba(255, 252, 247, 0.78) 0%,
+    rgba(255, 255, 255, 0.62) 100%
+  );
+  --dialog-bg: linear-gradient(
+    155deg,
+    rgba(255, 252, 247, 0.96) 0%,
+    rgba(255, 248, 240, 0.94) 100%
+  );
+  --glass-shadow:
+    0 14px 36px rgba(70, 40, 90, 0.12),
+    0 0 28px color-mix(in srgb, var(--ambient-purple) 32%, transparent);
+  --control-bg: rgba(255, 255, 255, 0.72);
+  --control-border: rgba(70, 40, 110, 0.18);
+  --control-hover: rgba(70, 40, 110, 0.06);
+  --fill-hover: rgba(70, 40, 110, 0.06);
+  --fill-active: color-mix(in srgb, var(--signal) 16%, white);
+  --active-border: color-mix(in srgb, var(--signal) 45%, transparent);
+  --thumb-bg: linear-gradient(135deg, #efe6dc, #ddd2ea);
+  --well-bg: rgba(255, 255, 255, 0.55);
+  --well-border: rgba(70, 40, 110, 0.14);
+  --signal: #5146d6;
+}
+
+[data-theme="dusk"] {
+  color-scheme: dark;
+  --ambient-base: #1c0c12;
+  --ambient-purple: #a33b58;
+  --ambient-gold: #f0a36a;
+  --mist: #f8efe8;
+  --mist-muted: #c4a89a;
+  --panel-border: rgba(255, 214, 190, 0.14);
+  --panel-border-bright: rgba(255, 196, 160, 0.32);
+  --panel-surface: rgba(255, 180, 140, 0.05);
+  --panel-surface-solid: #241016;
+  --glass-bg: linear-gradient(
+    155deg,
+    rgba(58, 22, 32, 0.74) 0%,
+    rgba(18, 8, 12, 0.84) 100%
+  );
+  --dialog-bg: linear-gradient(
+    155deg,
+    rgba(48, 18, 26, 0.95) 0%,
+    rgba(16, 7, 10, 0.97) 100%
+  );
+  --glass-shadow:
+    0 14px 44px rgba(0, 0, 0, 0.4),
+    0 0 32px color-mix(in srgb, var(--ambient-gold) 18%, transparent);
+  --control-bg: rgba(0, 0, 0, 0.32);
+  --control-border: rgba(255, 196, 160, 0.2);
+  --control-hover: rgba(255, 180, 140, 0.1);
+  --fill-hover: rgba(255, 180, 140, 0.08);
+  --fill-active: color-mix(in srgb, var(--signal) 24%, transparent);
+  --active-border: color-mix(in srgb, var(--signal) 55%, transparent);
+  --thumb-bg: linear-gradient(135deg, #3a1822, #14080c);
+  --well-bg: rgba(12, 4, 6, 0.48);
+  --well-border: rgba(255, 196, 160, 0.12);
+  --signal: #ff8b6a;
+}
+
+[data-theme="signal"] {
+  color-scheme: dark;
+  --ambient-base: #07131c;
+  --ambient-purple: #1f6f92;
+  --ambient-gold: #9fd7ff;
+  --mist: #e8f4fb;
+  --mist-muted: #93b4c9;
+  --panel-border: rgba(180, 220, 255, 0.14);
+  --panel-border-bright: rgba(190, 230, 255, 0.32);
+  --panel-surface: rgba(140, 200, 255, 0.05);
+  --panel-surface-solid: #0a1822;
+  --glass-bg: linear-gradient(
+    155deg,
+    rgba(16, 42, 58, 0.74) 0%,
+    rgba(6, 14, 22, 0.86) 100%
+  );
+  --dialog-bg: linear-gradient(
+    155deg,
+    rgba(12, 36, 50, 0.95) 0%,
+    rgba(5, 12, 18, 0.97) 100%
+  );
+  --glass-shadow:
+    0 14px 44px rgba(0, 0, 0, 0.4),
+    0 0 34px color-mix(in srgb, var(--ambient-gold) 16%, transparent);
+  --control-bg: rgba(0, 0, 0, 0.32);
+  --control-border: rgba(170, 220, 255, 0.2);
+  --control-hover: rgba(150, 210, 255, 0.1);
+  --fill-hover: rgba(150, 210, 255, 0.08);
+  --fill-active: color-mix(in srgb, var(--signal) 24%, transparent);
+  --active-border: color-mix(in srgb, var(--signal) 55%, transparent);
+  --thumb-bg: linear-gradient(135deg, #123044, #081018);
+  --well-bg: rgba(2, 8, 12, 0.5);
+  --well-border: rgba(170, 220, 255, 0.12);
+  --signal: #7ec8ff;
+}
+
+[data-theme="field"] {
+  color-scheme: dark;
+  --ambient-base: #08140e;
+  --ambient-purple: #1f7a4a;
+  --ambient-gold: #e4c36a;
+  --mist: #eef6ef;
+  --mist-muted: #9bb5a4;
+  --panel-border: rgba(190, 230, 190, 0.14);
+  --panel-border-bright: rgba(210, 230, 170, 0.3);
+  --panel-surface: rgba(140, 200, 150, 0.05);
+  --panel-surface-solid: #0c1812;
+  --glass-bg: linear-gradient(
+    155deg,
+    rgba(16, 42, 28, 0.74) 0%,
+    rgba(6, 14, 10, 0.86) 100%
+  );
+  --dialog-bg: linear-gradient(
+    155deg,
+    rgba(12, 36, 24, 0.95) 0%,
+    rgba(5, 12, 8, 0.97) 100%
+  );
+  --glass-shadow:
+    0 14px 44px rgba(0, 0, 0, 0.4),
+    0 0 32px color-mix(in srgb, var(--ambient-purple) 24%, transparent);
+  --control-bg: rgba(0, 0, 0, 0.32);
+  --control-border: rgba(190, 220, 170, 0.2);
+  --control-hover: rgba(160, 210, 160, 0.1);
+  --fill-hover: rgba(160, 210, 160, 0.08);
+  --fill-active: color-mix(in srgb, var(--signal) 24%, transparent);
+  --active-border: color-mix(in srgb, var(--signal) 55%, transparent);
+  --thumb-bg: linear-gradient(135deg, #143222, #08110c);
+  --well-bg: rgba(2, 8, 4, 0.5);
+  --well-border: rgba(190, 220, 170, 0.12);
+  --signal: #7dcea0;
 }

@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TAGR</title>
+    <script>
+      try {
+        var saved = localStorage.getItem("tagr.appearance");
+        var known = ["dark", "light", "dusk", "signal", "field"];
+        var theme = known.indexOf(saved) === -1 ? "dark" : saved;
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme === "light" ? "light" : "dark";
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>

@@ -23,8 +23,8 @@
   min-height: 0;
   flex: 1;
   border-radius: 14px;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--well-bg);
+  border: 1px solid var(--well-border);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -62,8 +62,8 @@
   height: 22px;
   padding: 0 8px 0 5px;
   border-radius: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
   color: var(--mist);
   font: inherit;
   font-size: 11px;
@@ -293,7 +293,8 @@
 }
 
 .transport__button:hover:not(:disabled, .transport__button--on, .transport__button--play) {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fill-hover);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--signal) 24%, transparent);
 }
 
 .transport__button:disabled {
@@ -302,23 +303,23 @@
 }
 
 .transport__button--on {
-  border-color: rgba(139, 155, 255, 0.55);
-  background: rgba(139, 155, 255, 0.18);
+  border-color: var(--active-border);
+  background: var(--fill-active);
 }
 
 .transport__button--play {
   width: 44px;
   height: 44px;
-  border-color: rgba(139, 155, 255, 0.5);
-  background: rgba(139, 155, 255, 0.2);
+  border-color: color-mix(in srgb, var(--signal) 50%, transparent);
+  background: color-mix(in srgb, var(--signal) 20%, transparent);
 }
 
 .transport__button--on:hover:not(:disabled) {
-  background: rgba(139, 155, 255, 0.28);
+  background: color-mix(in srgb, var(--signal) 28%, transparent);
 }
 
 .transport__button--play:hover:not(:disabled) {
-  background: rgba(139, 155, 255, 0.32);
+  background: color-mix(in srgb, var(--signal) 32%, transparent);
 }
 
 .video-panel .tag-bubbles-slot,

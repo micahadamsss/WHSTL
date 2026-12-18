@@ -48,8 +48,8 @@
   height: 18px;
   padding: 0;
   border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
   color: var(--mist);
   cursor: pointer;
   transition:
@@ -59,7 +59,7 @@
 }
 
 .clip-bin__view:hover:not(.clip-bin__view--on) {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fill-hover);
 }
 
 .clip-bin__view svg {
@@ -327,8 +327,8 @@
   min-height: 0;
   overflow: hidden;
   border-radius: 14px;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--well-bg);
+  border: 1px solid var(--well-border);
   -webkit-backdrop-filter: blur(14px) saturate(1.08);
   backdrop-filter: blur(14px) saturate(1.08);
 }
@@ -419,7 +419,7 @@
 }
 
 .clip-row:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-hover);
 }
 
 .clip-row--selected,
@@ -433,7 +433,7 @@
 .clip-row--primary:hover {
   border-color: var(--ambient-gold);
   background: transparent;
-  box-shadow: 0 0 3px rgba(245, 198, 93, 0.14);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ambient-gold) 32%, transparent);
 }
 
 .clip-row:focus-visible {
@@ -447,7 +447,7 @@
   height: calc(24px * var(--clip-scale, 1));
   overflow: hidden;
   border-radius: 4px;
-  background: linear-gradient(135deg, #141416, #050506);
+  background: var(--thumb-bg);
 }
 
 .clip-row__thumb img {

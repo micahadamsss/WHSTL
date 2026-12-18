@@ -2,13 +2,21 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { Theme } from "@radix-ui/themes";
 import App from "./App";
+import { useAppearance } from "./lib/appearance";
 import "@radix-ui/themes/styles.css";
 import "./styles/global.css";
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <Theme appearance="dark" accentColor="iris" grayColor="slate" radius="large">
+function Root() {
+  const { scheme } = useAppearance();
+  return (
+    <Theme appearance={scheme} accentColor="iris" grayColor="slate" radius="large">
       <App />
     </Theme>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <Root />
   </React.StrictMode>,
 );

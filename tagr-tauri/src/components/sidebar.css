@@ -96,10 +96,20 @@
   padding: 0;
 }
 
-.sidebar__item--active {
-  border-color: rgba(139, 155, 255, 0.35);
-  background: rgba(139, 155, 255, 0.18);
+.sidebar__item:hover {
+  background: var(--fill-hover);
   color: var(--mist);
+}
+
+.sidebar__item:active {
+  background: var(--control-hover);
+}
+
+.sidebar__item--active {
+  border-color: var(--active-border);
+  background: var(--fill-active);
+  color: var(--mist);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--signal) 32%, transparent);
 }
 
 .sidebar__footer {
