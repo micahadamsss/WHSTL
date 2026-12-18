@@ -75,7 +75,7 @@ fn cache_paths(thumbnail_dir: &Path, preview_dir: &Path, clip: &Path) -> Vec<Pat
     if let Some(thumb) = media::cache_file(thumbnail_dir, clip, "jpg") {
         paths.push(thumb);
     }
-    if let Some(preview) = media::cache_file(preview_dir, clip, "mp4") {
+    if let Some(preview) = media::proxy_file(preview_dir, clip) {
         paths.push(preview.with_extension("part.mp4"));
         paths.push(preview.with_extension("fast.mp4"));
         paths.push(preview);
@@ -287,7 +287,7 @@ mod tests {
         fs::create_dir_all(&thumbs).unwrap();
         fs::create_dir_all(&previews).unwrap();
         let thumb = media::cache_file(&thumbs, &clip, "jpg").unwrap();
-        let preview = media::cache_file(&previews, &clip, "mp4").unwrap();
+        let preview = media::proxy_file(&previews, &clip).unwrap();
         fs::write(&thumb, b"jpg").unwrap();
         fs::write(&preview, b"mp4").unwrap();
 
@@ -318,7 +318,7 @@ mod tests {
         fs::create_dir_all(&thumbs).unwrap();
         fs::create_dir_all(&previews).unwrap();
         let thumb = media::cache_file(&thumbs, &clip, "jpg").unwrap();
-        let preview = media::cache_file(&previews, &clip, "mp4").unwrap();
+        let preview = media::proxy_file(&previews, &clip).unwrap();
         fs::write(&thumb, b"jpg").unwrap();
         fs::write(&preview, b"mp4").unwrap();
         fs::write(preview.with_extension("part.mp4"), b"part").unwrap();

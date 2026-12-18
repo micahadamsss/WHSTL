@@ -1,5 +1,6 @@
 import { Box, Button, Flex, Text } from "@radix-ui/themes";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import {
   useEffect,
   useRef,
@@ -19,6 +20,7 @@ import {
   PreviousIcon,
   RewindIcon,
 } from "./TransportIcons";
+import { useProxyMarks } from "../lib/previews";
 import { isTauri } from "../lib/tauriEnv";
 import { cachedThumbnail, requestThumbnail } from "../lib/thumbnails";
 import "./video-panel.css";
@@ -50,6 +52,7 @@ type PlayerState = {
   playing: boolean;
   ready: boolean;
   failed: boolean;
+  usingProxy?: boolean;
 };
 
 const SHUTTLE_SPEEDS = [2, 4, 8];
@@ -83,6 +86,7 @@ export function VideoPanel({
 }: VideoPanelProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const scrubbing = useRef(false);
+  const pendingProxy = useRef<string | null>(null);
   const wantPlay = useRef(false);
   const autoplayRef = useRef(autoplay);
   autoplayRef.current = autoplay;
@@ -93,6 +97,10 @@ export function VideoPanel({
   const [playing, setPlaying] = useState(false);
   const [frameReady, setFrameReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [usingProxy, setUsingProxy] = useState(false);
+  const [pictureDrag, setPictureDrag] = useState(false);
+  const marks = useProxyMarks(clip ? [clip.path] : [], Boolean(clip));
+  const mark = clip ? marks.get(clip.path) : undefined;
   const [, setPosterTick] = useState(0);
   const poster = clip ? cachedThumbnail(clip.path) : undefined;
   const rewinding = speed < 0;
@@ -158,10 +166,13 @@ export function VideoPanel({
     wantPlay.current = autoplayRef.current;
     setFrameReady(false);
     setLoadError(false);
+    setUsingProxy(false);
     setPlaying(false);
     setSpeed(1);
     setTime(0);
     setDuration(0);
+    scrubbing.current = false;
+    pendingProxy.current = null;
     void invoke("player_open", { path: clip.path }).catch(() => {
       if (!cancelled) setLoadError(true);
     });
@@ -183,6 +194,34 @@ export function VideoPanel({
   }, [nextClip?.path]);
 
   useEffect(() => {
+    if (!isTauri() || !clip) return;
+    let cancelled = false;
+    const source = clip.path;
+    const adopt = (playback: string) => {
+      if (cancelled || !playback || playback === source) return;
+      if (playback.endsWith(".part.mp4") || playback.endsWith(".fast.mp4")) return;
+      if (scrubbing.current) {
+        pendingProxy.current = playback;
+        return;
+      }
+      void invoke("player_adopt", { source, proxy: playback });
+    };
+    const unlisten = listen<{ source: string; playback: string; mode?: string }>(
+      "proxy-ready",
+      (event) => {
+        if (event.payload.source !== source) return;
+        if (event.payload.mode === "original" || event.payload.mode === "failed") return;
+        adopt(event.payload.playback);
+      },
+    );
+    return () => {
+      cancelled = true;
+      pendingProxy.current = null;
+      void unlisten.then((stop) => stop());
+    };
+  }, [clip?.path]);
+
+  useEffect(() => {
     if (!isTauri()) return;
     void invoke("player_muted", { muted });
   }, [muted, clip?.path]);
@@ -198,6 +237,7 @@ export function VideoPanel({
         setDuration(state.duration);
         setFrameReady(state.ready);
         setLoadError(state.failed);
+        setUsingProxy(Boolean(state.usingProxy));
         if (!scrubbing.current && !rewinding) {
           setTime(state.time);
           if (speed === 1) setPlaying(state.playing);
@@ -223,6 +263,7 @@ export function VideoPanel({
       last = now;
       timeRef.current = next;
       setTime(next);
+      // Exact seek. A newer time waits until the one in flight finishes.
       void invoke("player_seek", { seconds: next, exact: false });
       if (next <= 0) {
         setSpeed(1);
@@ -266,8 +307,10 @@ export function VideoPanel({
     setSpeed(rewinding ? -nextShuttle(speed) : -SHUTTLE_SPEEDS[0]);
   };
 
-  const seekLoose = (seconds: number) => {
+  const seekWhileDragging = (seconds: number) => {
+    timeRef.current = seconds;
     setTime(seconds);
+    // Exact seek. A newer time waits until the one in flight finishes.
     void invoke("player_seek", { seconds, exact: false });
   };
 
@@ -279,26 +322,102 @@ export function VideoPanel({
     };
   });
 
-  const onScrubDown = () => {
-    if (!canPlay || duration <= 0) return;
+  const beginScrub = () => {
     scrubbing.current = true;
+    void invoke("player_scrub_drag", { active: true });
     void invoke("player_rate", { rate: 0 });
     setPlaying(false);
     setSpeed(1);
   };
 
-  const onScrubUp = (event: ReactPointerEvent<HTMLInputElement>) => {
+  const finishScrub = (seconds: number) => {
     scrubbing.current = false;
-    const seconds = Number(event.currentTarget.value);
+    setPictureDrag(false);
     setTime(seconds);
     void invoke("player_seek", { seconds, exact: true });
+    void invoke("player_scrub_drag", { active: false, time: seconds });
+    const pending = pendingProxy.current;
+    pendingProxy.current = null;
+    if (pending && clip) {
+      void invoke("player_adopt", { source: clip.path, proxy: pending, time: seconds });
+    }
   };
+
+  const onScrubDown = () => {
+    if (!canPlay || duration <= 0) return;
+    beginScrub();
+  };
+
+  const onScrubUp = (event: ReactPointerEvent<HTMLInputElement>) => {
+    finishScrub(Number(event.currentTarget.value));
+  };
+
+  // AVPlayer has no click-drag on the picture once its controls are hidden.
+  // The picture window ignores the mouse, so this drag seeks the same player.
+  const onPictureDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!canPlay || duration <= 0 || event.button !== 0) return;
+    const startX = event.clientX;
+    const startTime = timeRef.current;
+    const width = event.currentTarget.getBoundingClientRect().width || 1;
+    const span = duration;
+    let dragged = false;
+    const onMove = (move: PointerEvent) => {
+      const dx = move.clientX - startX;
+      if (!dragged && Math.abs(dx) < 4) return;
+      if (!dragged) {
+        dragged = true;
+        setPictureDrag(true);
+        beginScrub();
+      }
+      const seconds = Math.min(span, Math.max(0, startTime + (dx / width) * span));
+      seekWhileDragging(seconds);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      if (dragged) finishScrub(timeRef.current);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const sourceLabel = usingProxy
+    ? "Proxy"
+    : mark === "original"
+      ? "Original"
+      : mark === "failed" || loadError
+        ? "No proxy"
+        : mark === "ready"
+          ? "Ready"
+          : "Building";
 
   return (
     <GlassPanel className="video-panel">
       <Flex direction="column" gap="3" height="100%">
         <div className="video-panel__title">
           <span className="section-label">Player</span>
+          {clip && isTauri() && (
+            <span
+              className={
+                usingProxy
+                  ? "video-panel__source video-panel__source--proxy"
+                  : "video-panel__source"
+              }
+              title={
+                usingProxy
+                  ? "Playback is the proxy"
+                  : mark === "original"
+                    ? "This clip plays the original file"
+                    : mark === "failed"
+                      ? "No proxy for this clip"
+                      : mark === "ready"
+                        ? "The proxy is ready and playback is switching to it"
+                        : "Proxy is still building. Playback is the original file"
+              }
+            >
+              {sourceLabel}
+            </span>
+          )}
           {clip && (
             <div className="video-panel__toggles">
               <button
@@ -349,7 +468,14 @@ export function VideoPanel({
               Preview plays in the desktop app ({clip.name}).
             </Text>
           ) : (
-            <div className="video-panel__video video-panel__native">
+            <div
+              className={
+                pictureDrag
+                  ? "video-panel__video video-panel__native video-panel__video--scrubbing"
+                  : "video-panel__video video-panel__native"
+              }
+              onPointerDown={onPictureDown}
+            >
               {loadError ? (
                 <Text color="red" size="2">
                   This clip couldn’t be loaded in the preview.
@@ -388,7 +514,7 @@ export function VideoPanel({
                 disabled={!canPlay || !duration}
                 aria-label="Scrub"
                 onPointerDown={onScrubDown}
-                onChange={(event) => seekLoose(Number(event.target.value))}
+                onChange={(event) => seekWhileDragging(Number(event.target.value))}
                 onPointerUp={onScrubUp}
               />
               <span className="video-panel__time">{formatTime(duration)}</span>

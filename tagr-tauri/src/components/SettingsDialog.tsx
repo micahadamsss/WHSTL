@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@radix-ui/themes";
+import { proxyCacheGb, storeProxyCacheGb } from "../lib/proxyCache";
 import "./settings.css";
 
 const NAME_KEY = "tagr.profileName";
 const EMAIL_KEY = "tagr.profileEmail";
 
-type SettingsTab = "guide" | "account" | "subscription";
+type SettingsTab = "guide" | "account" | "storage" | "subscription";
 
 function MenuIcon({ children }: { children: ReactNode }) {
   return (
@@ -43,6 +44,17 @@ const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
       <MenuIcon>
         <circle cx="12" cy="8" r="4" />
         <path d="M4 21a8 8 0 0 1 16 0" />
+      </MenuIcon>
+    ),
+  },
+  {
+    id: "storage",
+    label: "Storage",
+    icon: (
+      <MenuIcon>
+        <ellipse cx="12" cy="6" rx="8" ry="3" />
+        <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6" />
+        <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
       </MenuIcon>
     ),
   },
@@ -104,6 +116,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             <div className="settings-dialog__body">
               {tab === "guide" && <HowTo />}
               {tab === "account" && <Account />}
+              {tab === "storage" && <Storage />}
               {tab === "subscription" && <Subscription />}
             </div>
           </div>
@@ -208,6 +221,50 @@ function Account() {
           autoComplete="email"
           onChange={(event) => {
             setEmail(event.target.value);
+            setSaved(false);
+          }}
+        />
+      </label>
+      <div className="settings-account__row">
+        <Button type="submit" size="2" variant="solid">
+          Save
+        </Button>
+        {saved && <span className="settings-note">Saved on this Mac</span>}
+      </div>
+    </form>
+  );
+}
+
+function Storage() {
+  const [gigabytes, setGigabytes] = useState(() => String(proxyCacheGb()));
+  const [saved, setSaved] = useState(false);
+
+  return (
+    <form
+      className="settings-page"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const next = storeProxyCacheGb(Number(gigabytes));
+        setGigabytes(String(next));
+        setSaved(true);
+      }}
+    >
+      <h2>Storage</h2>
+      <p>
+        Proxy files stay on this Mac until they pass this size. The ones you haven’t
+        played in the longest are deleted first. The clip you have open is kept.
+      </p>
+      <label className="settings-field">
+        Proxy cache (GB)
+        <input
+          className="setup-input"
+          type="number"
+          min={1}
+          max={500}
+          step={1}
+          value={gigabytes}
+          onChange={(event) => {
+            setGigabytes(event.target.value);
             setSaved(false);
           }}
         />

@@ -37,6 +37,18 @@
   gap: 8px;
 }
 
+.video-panel__source {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--mist-muted);
+}
+
+.video-panel__source--proxy {
+  color: var(--ambient-gold);
+}
+
 .video-panel__toggles {
   display: flex;
   align-items: center;
@@ -141,8 +153,8 @@
 }
 
 .video-panel__native {
-  pointer-events: none;
-  background: #000;
+  pointer-events: auto;
+  background: transparent;
 }
 
 .video-panel__preparing {

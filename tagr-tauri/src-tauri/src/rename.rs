@@ -66,9 +66,17 @@ fn free_target(source: &Path, stem: &str, extension: &str, separator: &str) -> P
     }
 }
 
+fn cached_path(dir: &Path, clip: &Path, extension: &str) -> Option<PathBuf> {
+    if extension == "mp4" {
+        media::proxy_file(dir, clip)
+    } else {
+        media::cache_file(dir, clip, extension)
+    }
+}
+
 fn move_cached(dirs: &[PathBuf], before: &[Option<PathBuf>], target: &Path, extensions: &[&str]) {
     for ((dir, old), extension) in dirs.iter().zip(before).zip(extensions) {
-        if let (Some(old), Some(new)) = (old, media::cache_file(dir, target, extension)) {
+        if let (Some(old), Some(new)) = (old, cached_path(dir, target, extension)) {
             if old.is_file() {
                 let _ = fs::rename(old, new);
             }
@@ -149,7 +157,7 @@ pub fn rename_clips(
         let cached: Vec<Option<PathBuf>> = cache_dirs
             .iter()
             .zip(cache_extensions)
-            .map(|(dir, ext)| media::cache_file(dir, &source, ext))
+            .map(|(dir, ext)| cached_path(dir, &source, ext))
             .collect();
 
         fs::rename(&source, &target).map_err(|e| {

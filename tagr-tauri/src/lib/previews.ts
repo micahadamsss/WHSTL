@@ -1,11 +1,11 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useState, type MutableRefObject } from "react";
+import { useEffect, useMemo, useState, type MutableRefObject } from "react";
 import { isTauri } from "./tauriEnv";
 
 type PreviewSource = { path: string; isProxy: boolean };
 type OpenClip = { playback: string; pending: boolean };
-type ProxyReady = { batch: number; source: string; playback: string };
+type ProxyReady = { batch: number; source: string; playback: string; mode?: string };
 
 type Entry = {
   /** Webview URL. Absent while a proxy is still being built, or when the encode failed. */
@@ -16,6 +16,45 @@ type Entry = {
 
 const cache = new Map<string, Entry>();
 const listeners = new Map<string, Set<() => void>>();
+
+/** What the bin can say about a clip's proxy, separate from the file the player has open. */
+export type ProxyMark = "building" | "ready" | "original" | "failed";
+
+const marks = new Map<string, ProxyMark>();
+const markListeners = new Set<() => void>();
+
+function setMark(path: string, mark: ProxyMark) {
+  if (marks.get(path) === mark) return;
+  marks.set(path, mark);
+  markListeners.forEach((listener) => listener());
+}
+
+export function watchProxyMarks(listener: () => void) {
+  markListeners.add(listener);
+  return () => {
+    markListeners.delete(listener);
+  };
+}
+
+/** Per-clip proxy state. Clips still waiting show as building while a batch is running. */
+export function useProxyMarks(paths: string[], building: boolean): Map<string, ProxyMark> {
+  const [revision, setRevision] = useState(0);
+  const key = paths.join("\0");
+  useEffect(() => watchProxyMarks(() => setRevision((current) => current + 1)), []);
+  useEffect(() => {
+    ensureListener();
+  }, []);
+  return useMemo(() => {
+    const map = new Map<string, ProxyMark>();
+    if (!key) return map;
+    for (const path of key.split("\0")) {
+      const known = marks.get(path);
+      if (known) map.set(path, known);
+      else if (building) map.set(path, "building");
+    }
+    return map;
+  }, [key, building, revision]);
+}
 let listening: Promise<void> | null = null;
 
 const requests = new Map<string, Promise<string>>();
@@ -38,6 +77,8 @@ export function requestPreview(path: string): Promise<string> {
 export function clearPreviewCache() {
   cache.clear();
   requests.clear();
+  marks.clear();
+  markListeners.forEach((listener) => listener());
 }
 
 const epochListeners = new Set<() => void>();
@@ -46,6 +87,8 @@ const epochListeners = new Set<() => void>();
 export function invalidatePlaybackCache() {
   cache.clear();
   requests.clear();
+  marks.clear();
+  markListeners.forEach((listener) => listener());
   epochListeners.forEach((listener) => listener());
 }
 
@@ -65,6 +108,7 @@ export async function warmClips(paths: string[]) {
       paths,
     });
     for (const item of ready) {
+      setMark(item.path, "ready");
       const existing = cache.get(item.path);
       if (existing?.playbackUrl && !existing.pending && !existing.failed) continue;
       storeOpen(item.path, { playback: item.playback, pending: false });
@@ -93,7 +137,7 @@ function subscribe(path: string, listener: () => void) {
 function ensureListener() {
   if (!isTauri() || listening) return;
   listening = listen<ProxyReady>("proxy-ready", (event) => {
-    storeReady(event.payload.source, event.payload.playback);
+    storeReady(event.payload.source, event.payload.playback, event.payload.mode);
   })
     .then(() => undefined)
     .catch(() => {
@@ -101,14 +145,19 @@ function ensureListener() {
     });
 }
 
-/** A proxy that is actually a different file from the camera original. */
-function storeReady(source: string, playback: string) {
+/** A finished plan: the camera file when it can play as-is, or a proxy file. */
+function storeReady(source: string, playback: string, mode?: string) {
   const original = convertFileSrc(source);
   const url = playback ? convertFileSrc(playback) : "";
-  if (!url || url === original) {
+  if (mode === "original") {
+    cache.set(source, { playbackUrl: original, pending: false, failed: false });
+    setMark(source, "original");
+  } else if (mode === "failed" || !url || url === original) {
     cache.set(source, { pending: false, failed: true });
+    setMark(source, "failed");
   } else {
     cache.set(source, { playbackUrl: url, pending: false, failed: false });
+    setMark(source, "ready");
   }
   notify(source);
 }

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClipFile } from "../types/clip";
 import type { DeletedClipUndo, RenameRequest, RenameResult } from "./useTaggingSession";
 import { clearPreviewCache, invalidatePlaybackCache, warmClips } from "../lib/previews";
+import { proxyCacheGb } from "../lib/proxyCache";
 import { isTauri } from "../lib/tauriEnv";
 
 const LAST_FOLDER_KEY = "tagr.lastFolder";
@@ -49,6 +50,7 @@ export function useFootageSession() {
   const [proxyProgress, setProxyProgress] = useState(1);
   const [proxyReady, setProxyReady] = useState(false);
   const [proxyGeneration, setProxyGeneration] = useState(0);
+  const [unplayable, setUnplayable] = useState<string[]>([]);
   const batchRef = useRef(0);
   const proxyRun = useRef(0);
   const folderRef = useRef<string | null>(null);
@@ -74,6 +76,7 @@ export function useFootageSession() {
       void warmClips(result.map((clip) => clip.path));
       setFolderPath(path);
       setSelection(result.length > 0 ? only(0) : EMPTY);
+      setUnplayable([]);
       setScanId((current) => current + 1);
       localStorage.setItem(LAST_FOLDER_KEY, path);
     } catch (e) {
@@ -101,9 +104,8 @@ export function useFootageSession() {
     }
   }, [scanFolder]);
 
-  // The picture is the camera file in Apple's player. A proxy batch would spend the
-  // CPU that player needs, so opening a folder no longer starts one.
-  const proxyActive = false && isTauri() && scanId > 0 && readyScan !== scanId;
+  // One proxy at a time. The open clip is moved to the front of the encode queue.
+  const proxyActive = isTauri() && scanId > 0 && readyScan !== scanId;
 
   useEffect(() => {
     if (!proxyActive) return;
@@ -141,10 +143,17 @@ export function useFootageSession() {
       }
       let pending = paths;
       let ready = false;
+      let report: string | null = null;
       try {
+        if (paths[0]) await invoke("focus_proxy", { path: paths[0] });
+        await invoke("set_proxy_cache_limit", { gigabytes: proxyCacheGb() });
         for (let attempt = 0; attempt < 3 && pending.length > 0; attempt += 1) {
           if (proxyRun.current !== runId) return;
-          const outcome = await invoke<{ completed: boolean; failed: string[] }>("prepare_proxies", {
+          const outcome = await invoke<{
+            completed: boolean;
+            failed: string[];
+            unplayable: string[];
+          }>("prepare_proxies", {
             paths: pending,
             batch,
           });
@@ -155,10 +164,18 @@ export function useFootageSession() {
             batch = batchRef.current += 1;
             continue;
           }
+          setUnplayable(outcome.unplayable);
           if (outcome.failed.length === 0) {
             ready = true;
+            report = null;
             break;
           }
+          const names = outcome.unplayable.length > 0 ? outcome.unplayable : outcome.failed;
+          const label = names.map((path) => path.split(/[\\/]/).pop() ?? path).join(", ");
+          report =
+            outcome.unplayable.length > 0
+              ? `Couldn't open or build a proxy for ${label}.`
+              : `Couldn't build a proxy for ${label}.`;
           pending = outcome.failed;
           if (attempt === 2) break;
           batch = batchRef.current += 1;
@@ -171,6 +188,15 @@ export function useFootageSession() {
           setProxyProgress(1);
           setProxyReady(ready);
           setReadyScan(scan);
+          if (report) setError(report);
+          else if (ready) {
+            setError((current) =>
+              current?.startsWith("Couldn't open or build a proxy") ||
+              current?.startsWith("Couldn't build a proxy")
+                ? null
+                : current,
+            );
+          }
         }
       }
     };
@@ -349,6 +375,11 @@ export function useFootageSession() {
   );
   const selectedIndex = selection.primary;
   const selectedClip = selectedIndex !== null && clips[selectedIndex] ? clips[selectedIndex] : null;
+  const selectedPath = selectedClip?.path;
+  useEffect(() => {
+    if (!isTauri() || !selectedPath) return;
+    void invoke("focus_proxy", { path: selectedPath });
+  }, [selectedPath]);
 
   const rebuildProxies = useCallback(async () => {
     if (!isTauri()) return;
@@ -385,6 +416,7 @@ export function useFootageSession() {
     proxyActive,
     proxyProgress,
     proxyReady,
+    unplayable,
     rebuildProxies,
   };
 }

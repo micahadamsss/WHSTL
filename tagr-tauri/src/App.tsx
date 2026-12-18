@@ -395,6 +395,7 @@ export default function App() {
                   proxyActive={footage.proxyActive}
                   proxyProgress={footage.proxyProgress}
                   proxyReady={footage.proxyReady}
+                  unplayable={footage.unplayable}
                   onRebuildProxies={() => void footage.rebuildProxies()}
                 />
               </Panel>

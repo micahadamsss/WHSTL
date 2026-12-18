@@ -464,6 +464,27 @@
   white-space: nowrap;
 }
 
+.clip-row__note {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #e07a7a;
+}
+
+.clip-row__note--proxy {
+  color: var(--ambient-gold);
+}
+
+.clip-row__note--original,
+.clip-row__note--building {
+  color: var(--mist-muted);
+}
+
+.clip-row--tile .clip-row__note {
+  padding: 0 2px 2px;
+}
+
 .clip-list__scrollbar {
   display: flex;
   width: 8px;
