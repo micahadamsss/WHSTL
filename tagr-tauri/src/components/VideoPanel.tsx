@@ -352,13 +352,12 @@ export function VideoPanel({
     finishScrub(Number(event.currentTarget.value));
   };
 
-  // AVPlayer has no click-drag on the picture once its controls are hidden.
-  // The picture window ignores the mouse, so this drag seeks the same player.
+  // The native picture handles the drag. This covers any strip it does not.
+  // Far left is the start of the clip. Far right is the end.
   const onPictureDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!canPlay || duration <= 0 || event.button !== 0) return;
     const startX = event.clientX;
-    const startTime = timeRef.current;
-    const width = event.currentTarget.getBoundingClientRect().width || 1;
+    const picture = event.currentTarget;
     const span = duration;
     let dragged = false;
     const onMove = (move: PointerEvent) => {
@@ -369,7 +368,9 @@ export function VideoPanel({
         setPictureDrag(true);
         beginScrub();
       }
-      const seconds = Math.min(span, Math.max(0, startTime + (dx / width) * span));
+      const rect = picture.getBoundingClientRect();
+      const ratio = rect.width > 0 ? (move.clientX - rect.left) / rect.width : 0;
+      const seconds = Math.min(span, Math.max(0, ratio * span));
       seekWhileDragging(seconds);
     };
     const onUp = () => {

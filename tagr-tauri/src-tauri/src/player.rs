@@ -9,11 +9,12 @@ use std::sync::mpsc;
 
 use block2::RcBlock;
 use objc2::rc::Retained;
-use objc2::runtime::Bool;
-use objc2::{define_class, msg_send, MainThreadMarker, MainThreadOnly};
+use objc2::runtime::{AnyObject, Bool};
+use objc2::{define_class, msg_send, AnyThread, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
-    NSAutoresizingMaskOptions, NSBackingStoreType, NSColor, NSCursor, NSEvent, NSView, NSWindow,
-    NSWindowOrderingMode, NSWindowStyleMask, NSWindowTitleVisibility,
+    NSAutoresizingMaskOptions, NSBackingStoreType, NSColor, NSCursor, NSEvent, NSTrackingArea,
+    NSTrackingAreaOptions, NSView, NSWindow, NSWindowOrderingMode, NSWindowStyleMask,
+    NSWindowTitleVisibility,
 };
 use objc2_av_foundation::{
     AVLayerVideoGravityResizeAspect, AVPlayer, AVPlayerItem, AVPlayerItemStatus, AVPlayerLayer,
@@ -63,11 +64,62 @@ define_class!(
             false
         }
 
+        /// Cursor rectangles only apply in a key window, and this window never is one.
+        /// The tracking area below is what actually changes the pointer.
         #[allow(deprecated)]
         #[unsafe(method(resetCursorRects))]
         fn reset_cursor_rects(&self) {
             let cursor = NSCursor::resizeLeftRightCursor();
             self.addCursorRect_cursor(self.bounds(), &cursor);
+        }
+
+        #[unsafe(method(updateTrackingAreas))]
+        fn update_tracking_areas(&self) {
+            let _: () = unsafe { msg_send![super(self), updateTrackingAreas] };
+            if self.trackingAreas().count() > 0 {
+                return;
+            }
+            let options = NSTrackingAreaOptions::MouseEnteredAndExited
+                | NSTrackingAreaOptions::MouseMoved
+                | NSTrackingAreaOptions::CursorUpdate
+                | NSTrackingAreaOptions::ActiveAlways
+                | NSTrackingAreaOptions::InVisibleRect
+                | NSTrackingAreaOptions::EnabledDuringMouseDrag;
+            let owner: &AnyObject = self;
+            let area = unsafe {
+                NSTrackingArea::initWithRect_options_owner_userInfo(
+                    NSTrackingArea::alloc(),
+                    self.bounds(),
+                    options,
+                    Some(owner),
+                    None,
+                )
+            };
+            self.addTrackingArea(&area);
+        }
+
+        #[unsafe(method(mouseEntered:))]
+        fn mouse_entered(&self, _event: &NSEvent) {
+            show_scrub_cursor(false);
+        }
+
+        #[unsafe(method(mouseMoved:))]
+        fn mouse_moved(&self, _event: &NSEvent) {
+            let grabbing = PICTURE_DRAG.with(|slot| slot.get().moved);
+            show_scrub_cursor(grabbing);
+        }
+
+        #[unsafe(method(cursorUpdate:))]
+        fn cursor_update(&self, _event: &NSEvent) {
+            let grabbing = PICTURE_DRAG.with(|slot| slot.get().moved);
+            show_scrub_cursor(grabbing);
+        }
+
+        #[unsafe(method(mouseExited:))]
+        fn mouse_exited(&self, _event: &NSEvent) {
+            if !PICTURE_DRAG.with(|slot| slot.get().down) {
+                NSCursor::arrowCursor().set();
+            }
         }
 
         #[unsafe(method(mouseDown:))]
@@ -83,6 +135,7 @@ define_class!(
         #[unsafe(method(mouseUp:))]
         fn mouse_up(&self, event: &NSEvent) {
             picture_mouse_up(self, event);
+            show_scrub_cursor(false);
         }
     }
 );
@@ -115,8 +168,6 @@ struct PictureDrag {
     down: bool,
     moved: bool,
     start_x: f64,
-    start_time: f64,
-    width: f64,
     time: f64,
 }
 
@@ -125,10 +176,28 @@ impl PictureDrag {
         down: false,
         moved: false,
         start_x: 0.0,
-        start_time: 0.0,
-        width: 1.0,
         time: 0.0,
     };
+}
+
+/// The same left-right drag cursor the picture used before the native player,
+/// and a closed hand while the drag is actually scrubbing.
+#[allow(deprecated)]
+fn show_scrub_cursor(grabbing: bool) {
+    let cursor = if grabbing {
+        NSCursor::closedHandCursor()
+    } else {
+        NSCursor::resizeLeftRightCursor()
+    };
+    cursor.set();
+}
+
+/// Far left of the picture is the start. Far right is the end of the duration.
+fn scrub_seconds(x: f64, width: f64, duration: f64) -> f64 {
+    if duration <= 0.0 || width <= 0.0 {
+        return 0.0;
+    }
+    (x / width * duration).clamp(0.0, duration)
 }
 
 fn view_x(view: &NSView, event: &NSEvent) -> f64 {
@@ -149,12 +218,9 @@ fn playback_span() -> (f64, f64) {
     })
 }
 
-fn picture_time(drag: PictureDrag, x: f64) -> f64 {
+fn picture_time(view: &NSView, x: f64) -> f64 {
     let (_, duration) = playback_span();
-    if duration <= 0.0 {
-        return drag.time;
-    }
-    (drag.start_time + ((x - drag.start_x) / drag.width) * duration).clamp(0.0, duration)
+    scrub_seconds(x, view.bounds().size.width, duration)
 }
 
 fn picture_mouse_down(view: &NSView, event: &NSEvent) {
@@ -164,8 +230,6 @@ fn picture_mouse_down(view: &NSView, event: &NSEvent) {
             down: true,
             moved: false,
             start_x: view_x(view, event),
-            start_time: time,
-            width: view.bounds().size.width.max(1.0),
             time,
         })
     });
@@ -185,8 +249,9 @@ fn picture_mouse_dragged(view: &NSView, event: &NSEvent) {
         SCRUB_DRAG.with(|flag| flag.set(true));
         set_rate(0.0);
     }
-    drag.time = picture_time(drag, x);
+    drag.time = picture_time(view, x);
     PICTURE_DRAG.with(|slot| slot.set(drag));
+    show_scrub_cursor(true);
     seek_to(drag.time, false);
 }
 
@@ -199,7 +264,7 @@ fn picture_mouse_up(view: &NSView, event: &NSEvent) {
     if !drag.down || !drag.moved {
         return;
     }
-    let seconds = picture_time(drag, view_x(view, event));
+    let seconds = picture_time(view, view_x(view, event));
     seek_to(seconds, true);
     SCRUB_DRAG.with(|flag| flag.set(false));
     resume_deferred(Some(seconds));
@@ -354,6 +419,7 @@ fn ensure(window: &WebviewWindow) -> Result<(), String> {
     // The picture itself receives the drag. Passing the mouse through only reached
     // a strip of the page that this window did not cover.
     overlay.setIgnoresMouseEvents(false);
+    overlay.setAcceptsMouseMovedEvents(true);
     overlay.setAlphaValue(0.0);
     if let Some(content) = overlay.contentView() {
         content.addSubview(&view);
@@ -902,4 +968,19 @@ pub fn player_muted(app: AppHandle, muted: bool) -> Result<(), String> {
 #[tauri::command]
 pub fn player_state(app: AppHandle) -> Result<PlayerState, String> {
     on_main(&app, read_state)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::scrub_seconds;
+
+    #[test]
+    fn drag_maps_the_picture_edges_to_the_clip() {
+        assert_eq!(scrub_seconds(0.0, 640.0, 60.0), 0.0);
+        assert_eq!(scrub_seconds(640.0, 640.0, 60.0), 60.0);
+        assert_eq!(scrub_seconds(320.0, 640.0, 60.0), 30.0);
+        assert_eq!(scrub_seconds(-20.0, 640.0, 60.0), 0.0);
+        assert_eq!(scrub_seconds(800.0, 640.0, 60.0), 60.0);
+        assert_eq!(scrub_seconds(10.0, 0.0, 60.0), 0.0);
+    }
 }

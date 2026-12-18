@@ -442,6 +442,7 @@
 }
 
 .clip-row__thumb {
+  position: relative;
   flex: 0 0 calc(42px * var(--clip-scale, 1));
   height: calc(24px * var(--clip-scale, 1));
   overflow: hidden;
@@ -473,13 +474,85 @@
   color: #e07a7a;
 }
 
-.clip-row__note--proxy {
-  color: var(--ambient-gold);
+.clip-row__note--original {
+  color: var(--mist-muted);
 }
 
-.clip-row__note--original,
-.clip-row__note--building {
-  color: var(--mist-muted);
+.clip-proxy {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: grid;
+  width: 14px;
+  height: 14px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  transition:
+    opacity 380ms ease,
+    transform 380ms ease;
+}
+
+.clip-proxy--leave {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.clip-proxy__ring,
+.clip-proxy__check {
+  grid-area: 1 / 1;
+}
+
+.clip-proxy__ring {
+  width: 14px;
+  height: 14px;
+  animation: clip-proxy-spin 0.9s linear infinite;
+}
+
+.clip-proxy--done .clip-proxy__ring {
+  animation: none;
+}
+
+.clip-proxy__ring circle {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 1.6;
+}
+
+.clip-proxy__arc {
+  stroke: var(--signal);
+  stroke-linecap: round;
+  stroke-dasharray: 9 26;
+}
+
+.clip-proxy--done .clip-proxy__arc {
+  stroke: var(--ambient-gold);
+  stroke-dasharray: 36;
+  stroke-dashoffset: 0;
+}
+
+.clip-proxy__check {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ambient-gold);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  opacity: 0;
+}
+
+.clip-proxy--done .clip-proxy__check {
+  animation: proxy-check-in 320ms ease forwards;
+}
+
+@keyframes clip-proxy-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .clip-row--tile .clip-row__note {

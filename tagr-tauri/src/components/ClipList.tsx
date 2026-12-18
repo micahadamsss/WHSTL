@@ -231,10 +231,62 @@ export function ClipList({
 
 function markLabel(mark: ProxyMark | undefined, blocked: boolean): string | null {
   if (blocked || mark === "failed") return "No proxy";
-  if (mark === "ready") return "Ready";
   if (mark === "original") return "Original";
-  if (mark === "building") return "Building";
   return null;
+}
+
+function ClipProxyDonut({ mark }: { mark?: ProxyMark }) {
+  const [phase, setPhase] = useState<"off" | "run" | "done" | "leave">("off");
+  const sawBuilding = useRef(false);
+
+  useEffect(() => {
+    if (mark === "building") {
+      // A clip that is already on disk is marked ready a moment later. Wait so
+      // that handoff does not flash a donut. A real encode stays building.
+      const show = window.setTimeout(() => {
+        sawBuilding.current = true;
+        setPhase("run");
+      }, 250);
+      return () => window.clearTimeout(show);
+    }
+    if (mark === "ready" && sawBuilding.current) {
+      setPhase("done");
+      const leave = window.setTimeout(() => setPhase("leave"), 720);
+      const hide = window.setTimeout(() => {
+        sawBuilding.current = false;
+        setPhase("off");
+      }, 1100);
+      return () => {
+        window.clearTimeout(leave);
+        window.clearTimeout(hide);
+      };
+    }
+    sawBuilding.current = false;
+    setPhase("off");
+  }, [mark]);
+
+  if (phase === "off") return null;
+  const done = phase === "done" || phase === "leave";
+  return (
+    <span
+      className={
+        phase === "leave"
+          ? "clip-proxy clip-proxy--done clip-proxy--leave"
+          : done
+            ? "clip-proxy clip-proxy--done"
+            : "clip-proxy"
+      }
+      aria-hidden
+    >
+      <svg className="clip-proxy__ring" viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="5.5" />
+        <circle className="clip-proxy__arc" cx="8" cy="8" r="5.5" />
+      </svg>
+      <svg className="clip-proxy__check" viewBox="0 0 16 16">
+        <path d="M3.5 8.2 6.4 11.2 12.5 4.8" />
+      </svg>
+    </span>
+  );
 }
 
 function ClipRow({
@@ -295,28 +347,20 @@ function ClipRow({
       title={
         blocked || mark === "failed"
           ? `${clip.name} — couldn't open or build a proxy`
-          : mark === "ready"
-            ? `${clip.name} — proxy ready`
-            : mark === "original"
-              ? `${clip.name} — plays the original`
-              : mark === "building"
-                ? `${clip.name} — building proxy`
-                : clip.name
+          : mark === "original"
+            ? `${clip.name} — plays the original`
+            : clip.name
       }
       onClick={onSelect}
     >
       <span className="clip-row__thumb">
         {thumb && <img src={thumb} alt="" draggable={false} />}
+        <ClipProxyDonut mark={blocked ? "failed" : mark} />
       </span>
       <span className="clip-row__name">{clip.name}</span>
       {label && (
         <span
-          className={[
-            "clip-row__note",
-            !blocked && mark === "ready" && "clip-row__note--proxy",
-            !blocked && mark === "original" && "clip-row__note--original",
-            !blocked && mark === "building" && "clip-row__note--building",
-          ]
+          className={["clip-row__note", mark === "original" && "clip-row__note--original"]
             .filter(Boolean)
             .join(" ")}
         >
