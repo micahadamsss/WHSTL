@@ -14,10 +14,13 @@ import {
   type Modifier,
 } from "../tagging/hotkeys";
 import {
+  APP_ACTION_LABEL,
+  bindAppHotkey,
   bindHotkey,
   findCategory,
   hotkeyFor,
   orderedCategories,
+  type AppAction,
   type HotkeyBinding,
   type TagSetup,
 } from "../tagging/model";
@@ -32,6 +35,17 @@ type HotkeyMapProps = {
 
 const ON_KEYBOARD = KEYBOARD_BASES;
 
+const BLANK_ACTION: Record<string, AppAction> = {
+  Delete: "delete",
+  Rename: "rename",
+  Play: "play",
+  File: "filename",
+};
+
+type Arm =
+  | { kind: "tag"; binding: HotkeyBinding }
+  | { kind: "app"; action: AppAction };
+
 function colorVar(color: string | undefined): CSSProperties | undefined {
   return color ? ({ "--tag-color": color } as CSSProperties) : undefined;
 }
@@ -41,7 +55,7 @@ function sameMods(a: Modifier[], b: Modifier[]): boolean {
 }
 
 export function HotkeyMap({ setup, onChange }: HotkeyMapProps) {
-  const [armed, setArmed] = useState<HotkeyBinding | null>(null);
+  const [armed, setArmed] = useState<Arm | null>(null);
   const [layer, setLayer] = useState<Modifier[]>([]);
   const [held, setHeld] = useState<Modifier[]>([]);
   const shown = held.length > 0 ? held : layer;
@@ -72,7 +86,11 @@ export function HotkeyMap({ setup, onChange }: HotkeyMapProps) {
       if (!key) return;
       event.preventDefault();
       event.stopPropagation();
-      onChange(bindHotkey(setup, key, armed));
+      onChange(
+        armed.kind === "app"
+          ? bindAppHotkey(setup, key, armed.action)
+          : bindHotkey(setup, key, armed.binding),
+      );
       setArmed(null);
     };
     window.addEventListener("keydown", onKey, true);
@@ -80,7 +98,12 @@ export function HotkeyMap({ setup, onChange }: HotkeyMapProps) {
   }, [armed, setup, onChange]);
 
   const isArmed = (category: string, value: string) =>
-    armed?.category === category && armed.value === value;
+    armed?.kind === "tag" && armed.binding.category === category && armed.binding.value === value;
+  const appHotkeys = setup.appHotkeys ?? {};
+  const extrasFor = (action: AppAction) =>
+    Object.entries(appHotkeys)
+      .filter(([, id]) => id === action)
+      .map(([key]) => key);
 
   const bindings = Object.entries(setup.hotkeys).map(([key, binding]) => ({
     key,
@@ -100,9 +123,11 @@ export function HotkeyMap({ setup, onChange }: HotkeyMapProps) {
     <div className="hotkey-map">
       <div className="hotkey-map__tags">
         <p className="setup-hint">
-          {armed
-            ? `Press a key for “${armed.value}” (hold ⇧ ⌥ ⌃ ⌘ for combos), or click one on the keyboard. Esc cancels.`
-            : "Pick a tag, then press the key you want for it. Modifier combos like ⇧D or ⌥D work too."}
+          {armed?.kind === "tag"
+            ? `Press a key for “${armed.binding.value}” (hold ⇧ ⌥ ⌃ ⌘ for combos), or click one on the keyboard. Esc cancels.`
+            : armed?.kind === "app"
+              ? `Press a key to also run ${APP_ACTION_LABEL[armed.action]} (hold ⇧ ⌥ ⌃ ⌘ for combos), or click one on the keyboard. Esc cancels.`
+              : "Pick a tag, then press the key you want for it. Click Delete, Return, Space, or Tab to add another key for that action. Modifier combos like ⇧D or ⌥D work too."}
         </p>
         {orderedCategories(setup).map((category) => (
           <section key={category.id} className="hotkey-map__group" style={colorVar(category.color)}>
@@ -122,7 +147,9 @@ export function HotkeyMap({ setup, onChange }: HotkeyMapProps) {
                       selected={isArmed(category.id, value)}
                       onClick={() =>
                         setArmed(
-                          isArmed(category.id, value) ? null : { category: category.id, value },
+                          isArmed(category.id, value)
+                            ? null
+                            : { kind: "tag", binding: { category: category.id, value } },
                         )
                       }
                       onRemove={
@@ -160,20 +187,45 @@ export function HotkeyMap({ setup, onChange }: HotkeyMapProps) {
               {row.map((cap, capIndex) => {
                 const flex = { flexGrow: cap.kind === "key" ? 1 : cap.width };
                 if (cap.kind === "blank") {
+                  const actionId = cap.action ? BLANK_ACTION[cap.action] : undefined;
+                  const extras = actionId ? extrasFor(actionId) : [];
+                  const appArmed = armed?.kind === "app" && armed.action === actionId;
+                  if (!actionId) {
+                    return (
+                      <span
+                        key={`blank-${capIndex}`}
+                        className="hotkey-map__key hotkey-map__key--blank"
+                        style={flex}
+                        aria-hidden
+                      >
+                        <span className="hotkey-map__key-label">{cap.label}</span>
+                      </span>
+                    );
+                  }
                   return (
-                    <span
+                    <button
                       key={`blank-${capIndex}`}
-                      className={
-                        cap.action
-                          ? "hotkey-map__key hotkey-map__key--app"
-                          : "hotkey-map__key hotkey-map__key--blank"
-                      }
+                      type="button"
+                      className={[
+                        "hotkey-map__key",
+                        "hotkey-map__key--app",
+                        appArmed && "hotkey-map__key--app-armed",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
                       style={flex}
-                      aria-hidden={!cap.action}
+                      title={`Add another key for ${cap.action}`}
+                      onClick={() =>
+                        setArmed(appArmed ? null : { kind: "app", action: actionId })
+                      }
                     >
                       <span className="hotkey-map__key-label">{cap.label}</span>
-                      {cap.action && <span className="hotkey-map__key-tag">{cap.action}</span>}
-                    </span>
+                      <span className="hotkey-map__key-tag">
+                        {extras.length > 0
+                          ? `${cap.action} · ${extras.map(displayHotkey).join(" ")}`
+                          : cap.action}
+                      </span>
+                    </button>
                   );
                 }
                 if (cap.kind === "mod") {
@@ -204,6 +256,7 @@ export function HotkeyMap({ setup, onChange }: HotkeyMapProps) {
                 const { base } = cap;
                 const key = composeHotkey(shown, base);
                 const binding = setup.hotkeys[key];
+                const extraAction = appHotkeys[key];
                 const color = binding ? findCategory(setup, binding.category)?.color : undefined;
                 const bindable = isBindable(shown, base);
                 const appAction = base === "Z" && shown.length === 1 && shown[0] === "Cmd" ? "Undo" : undefined;
@@ -216,7 +269,7 @@ export function HotkeyMap({ setup, onChange }: HotkeyMapProps) {
                     className={[
                       "hotkey-map__key",
                       binding && "hotkey-map__key--bound",
-                      appAction && "hotkey-map__key--app",
+                      (appAction || extraAction) && "hotkey-map__key--app",
                       armed && bindable && "hotkey-map__key--target",
                     ]
                       .filter(Boolean)
@@ -226,23 +279,32 @@ export function HotkeyMap({ setup, onChange }: HotkeyMapProps) {
                         ? `${displayHotkey(key)}: ${appAction}`
                         : !bindable
                           ? `${displayHotkey(key)} is used by macOS`
+                          : extraAction
+                          ? `${displayHotkey(key)}: ${APP_ACTION_LABEL[extraAction]}`
                           : binding
                             ? `${displayHotkey(key)}: ${binding.value}`
                             : displayHotkey(key)
                     }
                     onClick={() => {
                       if (!bindable) return;
-                      if (armed) {
-                        onChange(bindHotkey(setup, key, armed));
+                      if (armed?.kind === "app") {
+                        onChange(bindAppHotkey(setup, key, armed.action));
                         setArmed(null);
+                      } else if (armed?.kind === "tag") {
+                        onChange(bindHotkey(setup, key, armed.binding));
+                        setArmed(null);
+                      } else if (extraAction) {
+                        onChange(bindAppHotkey(setup, key, null));
                       } else if (binding) {
-                        setArmed(binding);
+                        setArmed({ kind: "tag", binding });
                       }
                     }}
                   >
                     <span className="hotkey-map__key-label">{base}</span>
                     {appAction ? (
                       <span className="hotkey-map__key-tag">{appAction}</span>
+                    ) : extraAction ? (
+                      <span className="hotkey-map__key-tag">{APP_ACTION_LABEL[extraAction]}</span>
                     ) : (
                       binding && <span className="hotkey-map__key-tag">{binding.value}</span>
                     )}
@@ -256,10 +318,45 @@ export function HotkeyMap({ setup, onChange }: HotkeyMapProps) {
         <div className="hotkey-map__others">
           <span className="setup-heading">App shortcuts</span>
           <div className="hotkey-map__values">
-            {APP_SHORTCUTS.map((item) => (
-              <TagChip key={item.keys} color="#f5c65d">
-                <kbd className="tag-choice__key">{item.keys}</kbd>
-                {item.action}
+            {APP_SHORTCUTS.map((item) => {
+              const action: AppAction | undefined =
+                item.action === "Undo"
+                  ? "undo"
+                  : item.action === "Delete clip"
+                    ? "delete"
+                    : item.action === "Rename and next"
+                      ? "rename"
+                      : item.action === "Play or pause"
+                        ? "play"
+                        : item.action === "Working filename"
+                          ? "filename"
+                          : undefined;
+              const on = armed?.kind === "app" && armed.action === action;
+              return (
+                <TagChip
+                  key={item.keys}
+                  color="#f5c65d"
+                  selected={on}
+                  onClick={
+                    action
+                      ? () => setArmed(on ? null : { kind: "app", action })
+                      : undefined
+                  }
+                >
+                  <kbd className="tag-choice__key">{item.keys}</kbd>
+                  {item.action}
+                </TagChip>
+              );
+            })}
+            {Object.entries(appHotkeys).map(([key, action]) => (
+              <TagChip
+                key={`app-${key}`}
+                color="#f5c65d"
+                onRemove={() => onChange(bindAppHotkey(setup, key, null))}
+                removeLabel={`Clear extra key for ${APP_ACTION_LABEL[action]}`}
+              >
+                <kbd className="tag-choice__key">{displayHotkey(key)}</kbd>
+                {APP_ACTION_LABEL[action]}
               </TagChip>
             ))}
           </div>

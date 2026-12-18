@@ -120,6 +120,15 @@
   cursor: default;
 }
 
+button.hotkey-map__key--app {
+  cursor: pointer;
+}
+
+.hotkey-map__key--app-armed {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 1px var(--signal);
+}
+
 .hotkey-map__key--app .hotkey-map__key-tag {
   color: var(--mist);
 }

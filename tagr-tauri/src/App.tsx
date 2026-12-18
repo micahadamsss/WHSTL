@@ -19,6 +19,7 @@ import { orderClips, type BinSort, type BinView } from "./lib/bin";
 const BIN_VIEW_KEY = "tagr.binView";
 const BIN_SORT_KEY = "tagr.binSort";
 const AUTOPLAY_KEY = "tagr.autoplay";
+const MUTED_KEY = "tagr.muted";
 
 export default function App() {
   const footage = useFootageSession();
@@ -41,6 +42,9 @@ export default function App() {
     return saved === "none" || saved === "created" || saved === "tags" ? saved : "name";
   });
   const [autoplay, setAutoplay] = useState(() => localStorage.getItem(AUTOPLAY_KEY) !== "0");
+  const [muted, setMuted] = useState(() => localStorage.getItem(MUTED_KEY) === "1");
+  const resumeTyping = useRef(false);
+  const seenClip = useRef<string | null>(null);
   const entries = useMemo(
     () => orderClips(clips, binSort, tagging.tagsByClip, tagging.setup),
     [clips, binSort, tagging.tagsByClip, tagging.setup],
@@ -63,11 +67,17 @@ export default function App() {
     localStorage.setItem(BIN_VIEW_KEY, binView);
     localStorage.setItem(BIN_SORT_KEY, binSort);
     localStorage.setItem(AUTOPLAY_KEY, autoplay ? "1" : "0");
-  }, [binView, binSort, autoplay]);
+    localStorage.setItem(MUTED_KEY, muted ? "1" : "0");
+  }, [binView, binSort, autoplay, muted]);
 
   const renameAndNext = useCallback(async () => {
     if (renaming.current || !tagging.canTag) return;
+    const keepTyping = document.activeElement === filenameRef.current;
     renaming.current = true;
+    const advance = () => {
+      if (keepTyping) resumeTyping.current = true;
+      if (!stepClip(1)) resumeTyping.current = false;
+    };
     try {
       tagging.commitTyping();
       const results = await footage.renameClips(tagging.renamePlan(), tagging.setup.separator);
@@ -76,9 +86,9 @@ export default function App() {
       footage.setError(null);
       if (results.length > 0) {
         setRenamePulse((n) => n + 1);
-        window.setTimeout(() => stepClip(1), 460);
+        window.setTimeout(advance, 460);
       } else {
-        stepClip(1);
+        advance();
       }
     } catch (e) {
       footage.setError(e instanceof Error ? e.message : String(e));
@@ -97,11 +107,20 @@ export default function App() {
     deleting.current = true;
     setDeleteArmed(false);
     try {
-      tagging.forgetClips(
-        await footage.deleteClips(
-          paths,
-          entries.map((entry) => entry.clip.path),
-        ),
+      const places = new Map(footage.clips.map((clip, index) => [clip.path, { clip, index }]));
+      const remembered = new Map(paths.map((path) => [path, tagging.captureClip(path)]));
+      const stashed = await footage.deleteClips(
+        paths,
+        entries.map((entry) => entry.clip.path),
+      );
+      tagging.forgetClips(stashed.map((item) => item.path));
+      tagging.noteDelete(
+        stashed.flatMap((item) => {
+          const place = places.get(item.path);
+          const prior = remembered.get(item.path);
+          if (!place || !prior) return [];
+          return [{ ...place, ...prior, stash: item.stash }];
+        }),
       );
       footage.setError(null);
     } catch (e) {
@@ -118,6 +137,28 @@ export default function App() {
     input.focus();
     input.setSelectionRange(pos, pos);
   }, [tagging]);
+
+  const focusFilenameRef = useRef(focusFilename);
+  focusFilenameRef.current = focusFilename;
+  useEffect(() => {
+    const path = selectedClip?.path ?? "";
+    const previous = seenClip.current;
+    seenClip.current = path;
+    if (previous === null || previous === path || !resumeTyping.current) return;
+    resumeTyping.current = false;
+    focusFilenameRef.current();
+  }, [selectedClip?.path]);
+
+  const openedFolder = useRef<string | null>(null);
+  useEffect(() => {
+    const folder = footage.folderPath;
+    if (!folder) return;
+    const previous = openedFolder.current;
+    openedFolder.current = folder;
+    if (previous === null || previous === folder) return;
+    const stashes = tagging.dropDeleteUndos();
+    void footage.discardDeleted(stashes);
+  }, [footage.folderPath, footage.discardDeleted, tagging.dropDeleteUndos]);
 
   useEffect(() => {
     setDeleteArmed(false);
@@ -145,9 +186,23 @@ export default function App() {
   const undoLast = useCallback(async () => {
     const kind = tagging.undo();
     if (kind === "edit") return;
+    if (kind && typeof kind === "object") {
+      try {
+        const outcome = await footage.restoreDeleted(kind.clips);
+        const restored = new Set(outcome.restored);
+        tagging.rememberDeleted(kind.clips.filter((clip) => restored.has(clip.clip.path)));
+        const failed = kind.clips.filter((clip) => !restored.has(clip.clip.path));
+        if (failed.length > 0) tagging.noteDelete(failed);
+        footage.setError(outcome.error);
+      } catch (e) {
+        tagging.noteDelete(kind.clips);
+        footage.setError(e instanceof Error ? e.message : String(e));
+      }
+      return;
+    }
     if (kind !== "rename" && !footage.canUndoRename) return;
     await undoRename();
-  }, [footage.canUndoRename, tagging, undoRename]);
+  }, [footage, tagging, undoRename]);
 
   useEffect(() => {
     if (setupOpen || settingsOpen) return;
@@ -216,6 +271,16 @@ export default function App() {
         return;
       }
       const key = hotkeyLabel(event);
+      const appAction = key ? tagging.setup.appHotkeys?.[key] : undefined;
+      if (appAction) {
+        event.preventDefault();
+        if (appAction === "delete") void requestDelete();
+        else if (appAction === "rename") void renameAndNext();
+        else if (appAction === "play") playRef.current?.();
+        else if (appAction === "filename") focusFilename();
+        else if (appAction === "undo") void undoLast();
+        return;
+      }
       const binding = key ? tagging.setup.hotkeys[key] : undefined;
       if (binding && tagging.canTag) {
         event.preventDefault();
@@ -237,6 +302,7 @@ export default function App() {
   ]);
 
   const nextClip = visibleAt >= 0 ? (entries[visibleAt + 1]?.clip ?? null) : null;
+  const previousClip = visibleAt > 0 ? (entries[visibleAt - 1]?.clip ?? null) : null;
 
   return (
     <>
@@ -279,10 +345,14 @@ export default function App() {
                 <VideoPanel
                   clip={selectedClip}
                   nextClip={nextClip}
+                  previousClip={previousClip}
                   playRef={playRef}
                   playToken={playToken}
                   autoplay={autoplay}
                   onAutoplayChange={setAutoplay}
+                  muted={muted}
+                  onMutedChange={setMuted}
+                  covered={setupOpen || settingsOpen}
                   onPreviousClip={visibleAt > 0 ? () => stepClip(-1) : undefined}
                   onNextClip={
                     visibleAt >= 0 && visibleAt < entries.length - 1 ? () => stepClip(1) : undefined
@@ -325,6 +395,7 @@ export default function App() {
                   proxyActive={footage.proxyActive}
                   proxyProgress={footage.proxyProgress}
                   proxyReady={footage.proxyReady}
+                  onRebuildProxies={() => void footage.rebuildProxies()}
                 />
               </Panel>
               <ResizeHandle axis="y" />

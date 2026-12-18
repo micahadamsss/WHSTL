@@ -1,4 +1,6 @@
+import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isTauri } from "../lib/tauriEnv";
 import {
   BLANK_SETUP,
   applyTag,
@@ -8,7 +10,7 @@ import {
   composeFilename,
   customCaret,
   customTextOf,
-  displayStem,
+  editingStem,
   filenameAfterTagChange,
   tagsFromStem,
   loadPresetStore,
@@ -34,7 +36,7 @@ function filenameFromClip(
   tags: AppliedTag[],
   stems: string[],
 ): string {
-  const stem = displayStem(stemOf(clip), setup.separator, stems);
+  const stem = editingStem(setup, stemOf(clip), stems);
   const custom = customTextOf(stem, setup, tags);
   if (!custom) return tags.length > 0 ? buildWorkingFilename(setup, tags, "") : "";
   return composeFilename(setup, tags, custom);
@@ -46,7 +48,22 @@ type ClipState = {
   ignored: string[];
 };
 
-type UndoEntry = { kind: "edit"; before: ClipState } | { kind: "rename" };
+export type DeletedClipUndo = {
+  clip: ClipFile;
+  index: number;
+  stash: string;
+  tags: AppliedTag[];
+  typed?: string;
+  origin?: "file" | "user";
+  ignored: boolean;
+};
+
+type UndoEntry =
+  | { kind: "edit"; before: ClipState }
+  | { kind: "rename" }
+  | { kind: "delete"; clips: DeletedClipUndo[] };
+
+const UNDO_LIMIT = 50;
 
 function activePreset(store: PresetStore): TagPreset {
   return store.presets.find((p) => p.id === store.activeId) ?? store.presets[0];
@@ -103,13 +120,22 @@ export function useTaggingSession(
     setTypedByClip(state.typed);
   }, []);
 
+  const pushUndo = useCallback((entry: UndoEntry) => {
+    const next = [...undoRef.current, entry];
+    const dropped = next.length > UNDO_LIMIT ? next.slice(0, next.length - UNDO_LIMIT) : [];
+    undoRef.current = next.slice(-UNDO_LIMIT);
+    setUndoCount(undoRef.current.length);
+    const stashes = dropped.flatMap((item) =>
+      item.kind === "delete" ? item.clips.map((clip) => clip.stash) : [],
+    );
+    if (stashes.length > 0 && isTauri()) void invoke("discard_deleted", { stashes });
+  }, []);
+
   const pushEdit = useCallback(
     (before: ClipState) => {
-      const entry: UndoEntry = { kind: "edit", before };
-      undoRef.current = [...undoRef.current, entry].slice(-50);
-      setUndoCount(undoRef.current.length);
+      pushUndo({ kind: "edit", before });
     },
-    [],
+    [pushUndo],
   );
 
   useEffect(() => {
@@ -189,7 +215,7 @@ export function useTaggingSession(
     let changed = false;
     for (const clip of library) {
       if (originRef.current[clip.path] === "user") continue;
-      const stem = displayStem(stemOf(clip), setup.separator, libraryStems);
+      const stem = editingStem(setup, stemOf(clip), libraryStems);
       const parsed = tagsFromStem(setup, stem);
       const previous = nextTags[clip.path] ?? [];
       if (JSON.stringify(previous) !== JSON.stringify(parsed.tags)) {
@@ -312,7 +338,38 @@ export function useTaggingSession(
     [updateTags],
   );
 
-  const clearAll = useCallback(() => updateTags(() => []), [updateTags]);
+  const clearAll = useCallback(() => {
+    if (targetKeys.length === 0) return;
+    for (const key of targetKeys) originRef.current[key] = "user";
+    if (typingBefore.current) commitTyping();
+    const before = snapshot();
+    const nextTags = { ...byClipRef.current };
+    let changed = false;
+    for (const clip of targets) {
+      const key = clip.path;
+      const oldTags = nextTags[key] ?? [];
+      const typed = typedRef.current[key];
+      const autoNow = buildWorkingFilename(setup, oldTags, "");
+      const shown =
+        typed ??
+        (ignoreSavedRef.current.has(key)
+          ? autoNow
+          : filenameFromClip(setup, clip, oldTags, libraryStems) || autoNow);
+      const cleared = buildWorkingFilename(setup, [], "");
+      if (oldTags.length > 0 || shown !== cleared) changed = true;
+    }
+    if (!changed) return;
+    for (const key of targetKeys) {
+      nextTags[key] = [];
+      ignoreSavedRef.current.add(key);
+    }
+    const nextTyped = withoutKeys(typedRef.current, targetKeys);
+    byClipRef.current = nextTags;
+    typedRef.current = nextTyped;
+    setByClip(nextTags);
+    setTypedByClip(nextTyped);
+    pushEdit(before);
+  }, [targetKeys, targets, setup, libraryStems, snapshot, pushEdit, commitTyping]);
 
   /** What Enter renames to: the working filename, including a name that is only the game tag. */
   const renamePlan = useCallback((): RenameRequest[] => {
@@ -324,7 +381,9 @@ export function useTaggingSession(
       const fromFile = ignoreSavedRef.current.has(clip.path)
         ? ""
         : filenameFromClip(setup, clip, tags, libraryStems);
-      const stem = (typed ?? (fromFile || auto)).trim();
+      const raw = (typed ?? (fromFile || auto)).trim();
+      const custom = customTextOf(raw, setup, tags);
+      const stem = custom === null ? raw : composeFilename(setup, tags, custom.trim()).trim();
       const currentStem = clip.name.slice(0, clip.name.length - clipExtension(clip.name).length);
       if (stem && stem !== "untitled" && stem !== currentStem) plan.push({ path: clip.path, stem });
     }
@@ -342,13 +401,56 @@ export function useTaggingSession(
   }, []);
 
   const noteRename = useCallback(() => {
-    const entry: UndoEntry = { kind: "rename" };
-    undoRef.current = [...undoRef.current, entry].slice(-50);
-    setUndoCount(undoRef.current.length);
+    pushUndo({ kind: "rename" });
+  }, [pushUndo]);
+
+  const captureClip = useCallback(
+    (path: string): Omit<DeletedClipUndo, "clip" | "index" | "stash"> => ({
+      tags: structuredClone(byClipRef.current[path] ?? []),
+      typed: typedRef.current[path],
+      origin: originRef.current[path],
+      ignored: ignoreSavedRef.current.has(path),
+    }),
+    [],
+  );
+
+  const noteDelete = useCallback(
+    (clips: DeletedClipUndo[]) => {
+      if (clips.length === 0) return;
+      pushUndo({ kind: "delete", clips });
+    },
+    [pushUndo],
+  );
+
+  const rememberDeleted = useCallback((clips: DeletedClipUndo[]) => {
+    const tags = { ...byClipRef.current };
+    const typed = { ...typedRef.current };
+    for (const clip of clips) {
+      tags[clip.clip.path] = clip.tags;
+      if (clip.typed !== undefined) typed[clip.clip.path] = clip.typed;
+      if (clip.origin) originRef.current[clip.clip.path] = clip.origin;
+      else delete originRef.current[clip.clip.path];
+      if (clip.ignored) ignoreSavedRef.current.add(clip.clip.path);
+      else ignoreSavedRef.current.delete(clip.clip.path);
+    }
+    byClipRef.current = tags;
+    typedRef.current = typed;
+    setByClip(tags);
+    setTypedByClip(typed);
   }, []);
 
-  /** Undoes the newest tag edit, custom-text edit, or signals that the last rename should be undone. */
-  const undo = useCallback((): "edit" | "rename" | null => {
+  const dropDeleteUndos = useCallback((): string[] => {
+    const stashes = undoRef.current.flatMap((entry) =>
+      entry.kind === "delete" ? entry.clips.map((clip) => clip.stash) : [],
+    );
+    const kept = undoRef.current.filter((entry) => entry.kind !== "delete");
+    undoRef.current = kept;
+    setUndoCount(kept.length);
+    return stashes;
+  }, []);
+
+  /** Undoes the newest tag edit, custom-text edit, rename, or deleted clip. */
+  const undo = useCallback((): "edit" | "rename" | { kind: "delete"; clips: DeletedClipUndo[] } | null => {
     if (typingBefore.current) {
       restore(typingBefore.current);
       typingBefore.current = null;
@@ -362,6 +464,7 @@ export function useTaggingSession(
       restore(entry.before);
       return "edit";
     }
+    if (entry.kind === "delete") return { kind: "delete", clips: entry.clips };
     return "rename";
   }, [restore]);
 
@@ -422,6 +525,10 @@ export function useTaggingSession(
     renamePlan,
     followRenames,
     forgetClips,
+    captureClip,
+    noteDelete,
+    rememberDeleted,
+    dropDeleteUndos,
     targetCount: targetKeys.length,
     canTag: targetKeys.length > 0,
     beginTyping,

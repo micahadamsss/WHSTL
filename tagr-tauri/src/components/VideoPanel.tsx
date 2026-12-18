@@ -1,4 +1,5 @@
 import { Box, Button, Flex, Text } from "@radix-ui/themes";
+import { invoke } from "@tauri-apps/api/core";
 import {
   useEffect,
   useRef,
@@ -19,13 +20,13 @@ import {
   RewindIcon,
 } from "./TransportIcons";
 import { isTauri } from "../lib/tauriEnv";
-import { useClipPreview } from "../lib/previews";
-import { cachedThumbnail } from "../lib/thumbnails";
+import { cachedThumbnail, requestThumbnail } from "../lib/thumbnails";
 import "./video-panel.css";
 
 type VideoPanelProps = {
   clip: ClipFile | null;
   nextClip?: ClipFile | null;
+  previousClip?: ClipFile | null;
   onPreviousClip?: () => void;
   onNextClip?: () => void;
   /** Rendered under the transport controls. */
@@ -36,6 +37,19 @@ type VideoPanelProps = {
   playToken?: number;
   autoplay?: boolean;
   onAutoplayChange?: (next: boolean) => void;
+  muted?: boolean;
+  onMutedChange?: (next: boolean) => void;
+  /** A dialog is over the picture, so the native player has to step aside. */
+  covered?: boolean;
+};
+
+type PlayerState = {
+  path: string;
+  time: number;
+  duration: number;
+  playing: boolean;
+  ready: boolean;
+  failed: boolean;
 };
 
 const SHUTTLE_SPEEDS = [2, 4, 8];
@@ -63,70 +77,153 @@ export function VideoPanel({
   playToken = 0,
   autoplay = true,
   onAutoplayChange,
+  muted = false,
+  onMutedChange,
+  covered = false,
 }: VideoPanelProps) {
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const scrubbing = useRef(false);
   const wantPlay = useRef(false);
   const autoplayRef = useRef(autoplay);
   autoplayRef.current = autoplay;
-  const scrub = useRef<{ x: number; dragged: boolean } | null>(null);
-  const [scrubbing, setScrubbing] = useState(false);
-  const resumeRef = useRef<{ time: number; playing: boolean } | null>(null);
-  const captureRef = useRef<(() => void) | null>(null);
-  captureRef.current = () => {
-    const el = videoRef.current;
-    if (!el || el.currentTime < 0.25) {
-      resumeRef.current = null;
-      return;
-    }
-    resumeRef.current = { time: el.currentTime, playing: !el.paused };
-  };
-  const [playing, setPlaying] = useState(false);
-  /** 1 is normal playback; above 1 fast-forwards; below 0 rewinds at that multiple. */
+  const timeRef = useRef(0);
   const [speed, setSpeed] = useState(1);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [frameReady, setFrameReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const [aspect, setAspect] = useState(16 / 9);
-  const { src, waiting, failed } = useClipPreview(clip?.path, nextClip?.path, captureRef);
+  const [, setPosterTick] = useState(0);
   const poster = clip ? cachedThumbnail(clip.path) : undefined;
   const rewinding = speed < 0;
+  const canPlay = frameReady && !loadError;
+  timeRef.current = time;
 
   useEffect(() => {
+    if (!clip || cachedThumbnail(clip.path) !== undefined) return;
+    let cancelled = false;
+    void requestThumbnail(clip.path).then(() => {
+      if (!cancelled) setPosterTick((tick) => tick + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [clip?.path]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    const node = stageRef.current;
+    if (!node) return;
+    const send = () => {
+      const rect = node.getBoundingClientRect();
+      // The stage is wider than the picture. Fit a 16:9 frame inside it so the
+      // native window covers the picture and the panel shows around it.
+      const aspect = 16 / 9;
+      let width = rect.width;
+      let height = width / aspect;
+      if (height > rect.height) {
+        height = rect.height;
+        width = height * aspect;
+      }
+      void invoke("player_frame", {
+        x: rect.left + (rect.width - width) / 2,
+        y: rect.top + (rect.height - height) / 2,
+        width,
+        height,
+        visible: Boolean(clip) && !covered && !loadError,
+      });
+    };
+    const observer = new ResizeObserver(send);
+    observer.observe(node);
+    window.addEventListener("resize", send);
+    send();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", send);
+    };
+  }, [clip, frameReady, covered, loadError]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    if (!clip) {
+      setFrameReady(false);
+      setPlaying(false);
+      setTime(0);
+      setDuration(0);
+      void invoke("player_rate", { rate: 0 });
+      void invoke("player_frame", { x: 0, y: 0, width: 0, height: 0, visible: false });
+      return;
+    }
+    let cancelled = false;
+    wantPlay.current = autoplayRef.current;
+    setFrameReady(false);
+    setLoadError(false);
     setPlaying(false);
     setSpeed(1);
     setTime(0);
     setDuration(0);
-    setLoadError(false);
-  }, [clip?.path]);
-
-  useEffect(() => {
-    setLoadError(false);
-  }, [src]);
-
-  useEffect(() => {
-    if (!playing) return;
-    let frame = 0;
-    const tick = () => {
-      const el = videoRef.current;
-      if (el) setTime(el.currentTime);
-      frame = requestAnimationFrame(tick);
+    void invoke("player_open", { path: clip.path }).catch(() => {
+      if (!cancelled) setLoadError(true);
+    });
+    return () => {
+      cancelled = true;
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [playing]);
+  }, [clip?.path, playToken]);
 
-  // WebKit can't play backwards, so rewind steps the playhead each frame while paused.
   useEffect(() => {
-    if (!rewinding) return;
+    if (!frameReady || !wantPlay.current) return;
+    wantPlay.current = false;
+    setPlaying(true);
+    void invoke("player_rate", { rate: 1 });
+  }, [frameReady, clip?.path, playToken]);
+
+  useEffect(() => {
+    if (!isTauri() || !nextClip) return;
+    void invoke("player_preload", { path: nextClip.path });
+  }, [nextClip?.path]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    void invoke("player_muted", { muted });
+  }, [muted, clip?.path]);
+
+  useEffect(() => {
+    if (!isTauri() || !clip) return;
+    let stop = false;
+    const pull = async () => {
+      if (stop || scrubbing.current || rewinding) return;
+      try {
+        const state = await invoke<PlayerState>("player_state");
+        if (stop || state.path !== clip.path) return;
+        setDuration(state.duration);
+        setFrameReady(state.ready);
+        setLoadError(state.failed);
+        if (!scrubbing.current && !rewinding) {
+          setTime(state.time);
+          if (speed === 1) setPlaying(state.playing);
+        }
+      } catch {
+        // The next tick tries again.
+      }
+    };
+    void pull();
+    const timer = window.setInterval(() => void pull(), 100);
+    return () => {
+      stop = true;
+      window.clearInterval(timer);
+    };
+  }, [clip?.path, rewinding, speed]);
+
+  useEffect(() => {
+    if (!rewinding || !canPlay) return;
     let frame = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const el = videoRef.current;
-      if (!el) return;
-      const next = Math.max(0, el.currentTime + ((now - last) / 1000) * speed);
+      const next = Math.max(0, timeRef.current + ((now - last) / 1000) * speed);
       last = now;
-      el.currentTime = next;
+      timeRef.current = next;
       setTime(next);
+      void invoke("player_seek", { seconds: next, exact: false });
       if (next <= 0) {
         setSpeed(1);
         return;
@@ -135,98 +232,43 @@ export function VideoPanel({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [rewinding, speed]);
-
-  const applyRate = (rate: number) => {
-    const el = videoRef.current;
-    if (el) el.playbackRate = rate;
-  };
+  }, [rewinding, speed, canPlay]);
 
   const togglePlay = () => {
-    const el = videoRef.current;
-    if (!el) return;
+    if (!canPlay) return;
     if (speed !== 1) {
       setSpeed(1);
-      applyRate(1);
-      if (el.paused) void el.play();
+      void invoke("player_rate", { rate: 1 });
+      setPlaying(true);
       return;
     }
-    if (el.paused) void el.play();
-    else el.pause();
+    if (playing) {
+      void invoke("player_rate", { rate: 0 });
+      setPlaying(false);
+    } else {
+      void invoke("player_rate", { rate: 1 });
+      setPlaying(true);
+    }
   };
 
   const fastForward = () => {
-    const el = videoRef.current;
-    if (!el) return;
+    if (!canPlay) return;
     const next = speed > 1 ? nextShuttle(speed) : SHUTTLE_SPEEDS[0];
     setSpeed(next);
-    applyRate(next);
-    if (el.paused) void el.play();
+    setPlaying(true);
+    void invoke("player_rate", { rate: next });
   };
 
   const rewind = () => {
-    const el = videoRef.current;
-    if (!el) return;
-    el.pause();
-    applyRate(1);
+    if (!canPlay) return;
+    void invoke("player_rate", { rate: 0 });
+    setPlaying(false);
     setSpeed(rewinding ? -nextShuttle(speed) : -SHUTTLE_SPEEDS[0]);
   };
 
-  const seek = (next: number) => {
-    const el = videoRef.current;
-    if (!el) return;
-    el.currentTime = next;
-    setTime(next);
-  };
-
-  const canPlay = Boolean(src && !loadError);
-  const active = playing || rewinding;
-
-  useEffect(() => {
-    wantPlay.current = autoplayRef.current && Boolean(clip);
-  }, [clip?.path, playToken]);
-
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el || !src || !wantPlay.current || loadError || failed) return;
-    void el.play().then(
-      () => {
-        wantPlay.current = false;
-      },
-      () => {},
-    );
-  }, [src, clip?.path, playToken, loadError, failed]);
-
-  const onScrubDown = (event: ReactPointerEvent<HTMLVideoElement>) => {
-    if (!canPlay || !Number.isFinite(duration) || duration <= 0) return;
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      // Capture is best-effort inside the webview.
-    }
-    scrub.current = { x: event.clientX, dragged: false };
-  };
-
-  const onScrubMove = (event: ReactPointerEvent<HTMLVideoElement>) => {
-    const drag = scrub.current;
-    const el = videoRef.current;
-    if (!drag || !el || !Number.isFinite(duration) || duration <= 0) return;
-    if (!drag.dragged && Math.abs(event.clientX - drag.x) < 4) return;
-    if (!drag.dragged) {
-      drag.dragged = true;
-      setScrubbing(true);
-      el.pause();
-    }
-    const rect = event.currentTarget.getBoundingClientRect();
-    const ratio = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0;
-    seek(Math.min(duration, Math.max(0, ratio * duration)));
-  };
-
-  const onScrubUp = () => {
-    const drag = scrub.current;
-    scrub.current = null;
-    setScrubbing(false);
-    if (drag && !drag.dragged && canPlay) togglePlay();
+  const seekLoose = (seconds: number) => {
+    setTime(seconds);
+    void invoke("player_seek", { seconds, exact: false });
   };
 
   useEffect(() => {
@@ -237,105 +279,94 @@ export function VideoPanel({
     };
   });
 
+  const onScrubDown = () => {
+    if (!canPlay || duration <= 0) return;
+    scrubbing.current = true;
+    void invoke("player_rate", { rate: 0 });
+    setPlaying(false);
+    setSpeed(1);
+  };
+
+  const onScrubUp = (event: ReactPointerEvent<HTMLInputElement>) => {
+    scrubbing.current = false;
+    const seconds = Number(event.currentTarget.value);
+    setTime(seconds);
+    void invoke("player_seek", { seconds, exact: true });
+  };
+
   return (
     <GlassPanel className="video-panel">
       <Flex direction="column" gap="3" height="100%">
         <div className="video-panel__title">
           <span className="section-label">Player</span>
           {clip && (
-            <button
-              type="button"
-              className={
-                autoplay
-                  ? "video-panel__autoplay video-panel__autoplay--on"
-                  : "video-panel__autoplay"
-              }
-              aria-pressed={autoplay}
-              onClick={() => onAutoplayChange?.(!autoplay)}
-            >
-              <span className="video-panel__switch" aria-hidden>
-                <span />
-              </span>
-              Autoplay
-              <span className="video-panel__autoplay-state">{autoplay ? "On" : "Off"}</span>
-            </button>
+            <div className="video-panel__toggles">
+              <button
+                type="button"
+                className={
+                  muted
+                    ? "video-panel__autoplay video-panel__autoplay--on"
+                    : "video-panel__autoplay"
+                }
+                aria-pressed={muted}
+                onClick={() => onMutedChange?.(!muted)}
+              >
+                <span className="video-panel__switch" aria-hidden>
+                  <span />
+                </span>
+                Mute
+                <span className="video-panel__autoplay-state">{muted ? "On" : "Off"}</span>
+              </button>
+              <button
+                type="button"
+                className={
+                  autoplay
+                    ? "video-panel__autoplay video-panel__autoplay--on"
+                    : "video-panel__autoplay"
+                }
+                aria-pressed={autoplay}
+                onClick={() => onAutoplayChange?.(!autoplay)}
+              >
+                <span className="video-panel__switch" aria-hidden>
+                  <span />
+                </span>
+                Autoplay
+                <span className="video-panel__autoplay-state">{autoplay ? "On" : "Off"}</span>
+              </button>
+            </div>
           )}
         </div>
         <Box
           flexGrow="1"
-          className={
-            clip && canPlay ? "video-panel__stage video-panel__stage--video" : "video-panel__stage"
-          }
-          style={{ "--video-aspect": aspect } as CSSProperties}
+          className={clip ? "video-panel__stage video-panel__stage--video" : "video-panel__stage"}
+          style={{ "--video-aspect": "16 / 9" } as CSSProperties}
         >
+          <div ref={stageRef} className="video-panel__picture" />
           {!clip ? (
             <p className="video-panel__idle">Select a clip from the bin.</p>
           ) : !isTauri() ? (
             <Text color="gray" size="2">
               Preview plays in the desktop app ({clip.name}).
             </Text>
-          ) : loadError || failed ? (
-            <Text color="red" size="2">
-              This clip couldn’t be loaded in the preview.
-            </Text>
-          ) : !src ? (
-            <div className="video-panel__preparing">
-              {poster && <img className="video-panel__poster" src={poster} alt="" />}
-              <div className="video-panel__preparing-card">
-                <Text size="2">{waiting ? "Generating preview…" : "Loading clip…"}</Text>
-              </div>
-            </div>
           ) : (
-            <video
-              key={clip?.path}
-              ref={videoRef}
-              className={
-                scrubbing ? "video-panel__video video-panel__video--scrubbing" : "video-panel__video"
-              }
-              src={src}
-              preload="auto"
-              playsInline
-              onPointerDown={onScrubDown}
-              onPointerMove={onScrubMove}
-              onPointerUp={onScrubUp}
-              onPointerCancel={onScrubUp}
-              onLoadedMetadata={(event) => {
-                const el = event.currentTarget;
-                setDuration(el.duration || 0);
-                if (el.videoWidth && el.videoHeight) setAspect(el.videoWidth / el.videoHeight);
-                if (wantPlay.current) {
-                  void el.play().then(
-                    () => {
-                      wantPlay.current = false;
-                    },
-                    () => {},
-                  );
-                }
-                const resume = resumeRef.current;
-                if (resume && resume.time > 0 && resume.time < (el.duration || Infinity)) {
-                  el.currentTime = resume.time;
-                  resumeRef.current = null;
-                  if (resume.playing) void el.play();
-                } else if (el.currentTime === 0 && !wantPlay.current) {
-                  // Nudge off zero so WebKit paints the first frame without playing.
-                  el.currentTime = 0.001;
-                }
-              }}
-              onTimeUpdate={(event) => {
-                if (!playing && !rewinding) setTime(event.currentTarget.currentTime);
-              }}
-              onPlay={() => setPlaying(true)}
-              onPause={() => {
-                setPlaying(false);
-                setSpeed((current) => (current > 1 ? 1 : current));
-              }}
-              onEnded={() => {
-                setPlaying(false);
-                setSpeed(1);
-                applyRate(1);
-              }}
-              onError={() => setLoadError(true)}
-            />
+            <div className="video-panel__video video-panel__native">
+              {loadError ? (
+                <Text color="red" size="2">
+                  This clip couldn’t be loaded in the preview.
+                </Text>
+              ) : (
+                !frameReady && (
+                  <>
+                    {poster && <img className="video-panel__poster" src={poster} alt="" />}
+                    <div className="video-panel__preparing">
+                      <div className="video-panel__preparing-card">
+                        <Text size="2">Loading clip…</Text>
+                      </div>
+                    </div>
+                  </>
+                )
+              )}
+            </div>
           )}
           {speed !== 1 && (
             <span className="video-panel__speed">
@@ -344,87 +375,89 @@ export function VideoPanel({
           )}
         </Box>
         {clip && (
-        <>
-        <div className="video-panel__scrub">
-          <span className="video-panel__time">{formatTime(time)}</span>
-          <input
-            type="range"
-            className="video-panel__range"
-            min={0}
-            max={duration || 0}
-            step="any"
-            value={Math.min(time, duration || 0)}
-            disabled={!canPlay || !duration}
-            aria-label="Scrub"
-            onChange={(event) => seek(Number(event.target.value))}
-          />
-          <span className="video-panel__time">{formatTime(duration)}</span>
-        </div>
-        <div className="video-panel__controls">
-          <span />
-          <div className="transport" role="group" aria-label="Playback">
-            <button
-              type="button"
-              className="transport__button"
-              aria-label="Previous clip"
-              title="Previous clip"
-              disabled={!onPreviousClip}
-              onClick={onPreviousClip}
-            >
-              <PreviousIcon />
-            </button>
-            <button
-              type="button"
-              className={
-                rewinding ? "transport__button transport__button--on" : "transport__button"
-              }
-              aria-label="Rewind"
-              title="Rewind (click again for faster)"
-              disabled={!canPlay}
-              onClick={rewind}
-            >
-              <RewindIcon />
-            </button>
-            <button
-              type="button"
-              className="transport__button transport__button--play"
-              aria-label={active && speed === 1 ? "Pause" : "Play"}
-              disabled={!canPlay}
-              onClick={togglePlay}
-            >
-              {active && speed === 1 ? <PauseIcon /> : <PlayIcon />}
-            </button>
-            <button
-              type="button"
-              className={
-                speed > 1 ? "transport__button transport__button--on" : "transport__button"
-              }
-              aria-label="Fast forward"
-              title="Fast forward (click again for faster)"
-              disabled={!canPlay}
-              onClick={fastForward}
-            >
-              <FastForwardIcon />
-            </button>
-            <button
-              type="button"
-              className="transport__button"
-              aria-label="Next clip"
-              title="Next clip"
-              disabled={!onNextClip}
-              onClick={onNextClip}
-            >
-              <NextIcon />
-            </button>
-          </div>
-          <div className="video-panel__side">
-            <Button size="1" variant="soft" color="gray" disabled>
-              Mark in / out
-            </Button>
-          </div>
-        </div>
-        {footer}
-        </>
+          <>
+            <div className="video-panel__scrub">
+              <span className="video-panel__time">{formatTime(time)}</span>
+              <input
+                type="range"
+                className="video-panel__range"
+                min={0}
+                max={duration || 0}
+                step="any"
+                value={Math.min(time, duration || 0)}
+                disabled={!canPlay || !duration}
+                aria-label="Scrub"
+                onPointerDown={onScrubDown}
+                onChange={(event) => seekLoose(Number(event.target.value))}
+                onPointerUp={onScrubUp}
+              />
+              <span className="video-panel__time">{formatTime(duration)}</span>
+            </div>
+            <div className="video-panel__controls">
+              <span />
+              <div className="transport" role="group" aria-label="Playback">
+                <button
+                  type="button"
+                  className="transport__button"
+                  aria-label="Previous clip"
+                  title="Previous clip"
+                  disabled={!onPreviousClip}
+                  onClick={onPreviousClip}
+                >
+                  <PreviousIcon />
+                </button>
+                <button
+                  type="button"
+                  className={
+                    rewinding ? "transport__button transport__button--on" : "transport__button"
+                  }
+                  aria-label="Rewind"
+                  title="Rewind (click again for faster)"
+                  disabled={!canPlay}
+                  onClick={rewind}
+                >
+                  <RewindIcon />
+                </button>
+                <button
+                  type="button"
+                  className="transport__button transport__button--play"
+                  aria-label={playing && speed === 1 ? "Pause" : "Play"}
+                  disabled={!canPlay}
+                  onClick={togglePlay}
+                >
+                  {playing && speed === 1 ? <PauseIcon /> : <PlayIcon />}
+                </button>
+                <button
+                  type="button"
+                  className={
+                    speed > 1 ? "transport__button transport__button--on" : "transport__button"
+                  }
+                  aria-label="Fast forward"
+                  title="Fast forward (click again for faster)"
+                  disabled={!canPlay}
+                  onClick={fastForward}
+                >
+                  <FastForwardIcon />
+                </button>
+                <button
+                  type="button"
+                  className="transport__button"
+                  aria-label="Next clip"
+                  title="Next clip"
+                  disabled={!onNextClip}
+                  onClick={onNextClip}
+                >
+                  <NextIcon />
+                </button>
+              </div>
+              <div className="video-panel__side">
+                <Button size="1" variant="soft" color="gray" disabled>
+                  Mark in / out
+                </Button>
+              </div>
+            </div>
+            {footer}
+          </>
         )}
       </Flex>
     </GlassPanel>

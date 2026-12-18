@@ -117,6 +117,15 @@ export function TaggingPanel({
           spellCheck={false}
           aria-label="Working filename"
           onBlur={onFilenameBlur}
+          onKeyDown={(event) => {
+            if (event.key === " " || event.code === "Space") event.stopPropagation();
+            // Enter renames and moves on. Keep this field focused so the next clip
+            // is ready to type into, instead of the button taking the keyboard.
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onFilenameSubmit();
+            }
+          }}
           onChange={(event) => {
             const input = event.target;
             const next = normalizeTypedStem(input.value, setup, applied);
@@ -154,9 +163,9 @@ export function TaggingPanel({
           </TagChip>
           <TagChip
             color="#c8ccd6"
-            disabled={!canTag || applied.length === 0}
+            disabled={!canTag || (applied.length === 0 && !filenameEdited)}
             onClick={onClearAll}
-            title="Clear every tag on this clip"
+            title="Clear every tag and custom text on this clip"
           >
             Clear all
           </TagChip>
@@ -164,7 +173,7 @@ export function TaggingPanel({
             color="#f5c65d"
             disabled={!onUndo}
             onClick={() => onUndo?.()}
-            title="Undo the last tag, rename, or custom text (⌘Z)"
+            title="Undo the last tag, rename, custom text, or deleted clip (⌘Z)"
           >
             Undo
             <kbd className="tag-choice__key">⌘Z</kbd>

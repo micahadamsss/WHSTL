@@ -27,6 +27,17 @@ export type HotkeyBinding = {
   value: string;
 };
 
+/** Extra keys that run the same action as a built-in function key. */
+export type AppAction = "delete" | "rename" | "play" | "filename" | "undo";
+
+export const APP_ACTION_LABEL: Record<AppAction, string> = {
+  delete: "Delete",
+  rename: "Rename",
+  play: "Play",
+  filename: "File",
+  undo: "Undo",
+};
+
 export type TagSetup = {
   gameTag: string;
   separator: Separator;
@@ -35,6 +46,8 @@ export type TagSetup = {
   categories: TagCategory[];
   /** Keyed by a normalized key label such as "Q", "1", or "Shift+D". */
   hotkeys: Record<string, HotkeyBinding>;
+  /** Extra keys for Delete, Return, and the other main function keys. */
+  appHotkeys: Record<string, AppAction>;
   /**
    * Where typed custom text is inserted. A category id means "before that slot".
    * "end" puts it after the shot ranking. Defaults to just before shot ranking.
@@ -153,6 +166,7 @@ export const DEFAULT_SETUP: TagSetup = {
   structure: defaultStructure(),
   categories: builtInCategories(true),
   hotkeys: {},
+  appHotkeys: {},
   customTextBefore: "shot_ranking",
 };
 
@@ -162,6 +176,7 @@ export const BLANK_SETUP: TagSetup = {
   structure: defaultStructure(),
   categories: builtInCategories(false),
   hotkeys: {},
+  appHotkeys: {},
   customTextBefore: "shot_ranking",
 };
 
@@ -274,7 +289,21 @@ export function bindHotkey(setup: TagSetup, key: string, binding: HotkeyBinding 
     ),
   );
   if (binding) hotkeys[key] = binding;
-  return { ...setup, hotkeys };
+  const appHotkeys = { ...(setup.appHotkeys ?? {}) };
+  if (binding) delete appHotkeys[key];
+  return { ...setup, hotkeys, appHotkeys };
+}
+
+export function bindAppHotkey(setup: TagSetup, key: string, action: AppAction | null): TagSetup {
+  const appHotkeys = { ...(setup.appHotkeys ?? {}) };
+  const hotkeys = { ...setup.hotkeys };
+  if (action) {
+    delete hotkeys[key];
+    appHotkeys[key] = action;
+  } else {
+    delete appHotkeys[key];
+  }
+  return { ...setup, hotkeys, appHotkeys };
 }
 
 type LegacySetup = Partial<TagSetup> & { values?: Record<string, unknown> };
@@ -333,6 +362,14 @@ export function normalizeSetup(raw: LegacySetup): TagSetup {
     (typeof place === "string" && known.has(place))
       ? place
       : "shot_ranking";
+  const appHotkeys: Record<string, AppAction> = {};
+  const actions = new Set<AppAction>(["delete", "rename", "play", "filename", "undo"]);
+  for (const [key, action] of Object.entries(raw.appHotkeys ?? {})) {
+    if (typeof action === "string" && actions.has(action as AppAction) && !hotkeys[key]) {
+      appHotkeys[key] = action as AppAction;
+    }
+  }
+
   return pruneHotkeys({
     gameTag: String(raw.gameTag ?? DEFAULT_SETUP.gameTag),
     separator:
@@ -342,6 +379,7 @@ export function normalizeSetup(raw: LegacySetup): TagSetup {
     structure,
     categories,
     hotkeys,
+    appHotkeys,
     customTextBefore,
   });
 }
@@ -604,7 +642,8 @@ export function customTextOf(shown: string, setup: TagSetup, applied: AppliedTag
 export function composeFilename(setup: TagSetup, applied: AppliedTag[], custom: string): string {
   const sep = setup.separator;
   const { prefix, suffix } = splitAroundCustom(setup, applied);
-  const mid = custom.trim();
+  // Keep spaces the user is still typing. Trailing space is trimmed only when the name is saved.
+  const mid = custom;
   const extra = mid.startsWith(sep) ? mid.slice(sep.length) : mid;
   const parts = [...prefix];
   if (extra) parts.push(extra);
@@ -669,25 +708,56 @@ export function normalizeTypedStem(shown: string, setup: TagSetup, applied: Appl
 }
 
 /**
- * Drops a trailing `{separator}{n}` when another clip in the bin shows it is only
- * there to keep two identical names apart. A real tag such as a shot ranking stays.
+ * Drops a trailing collision number (`_1`, `_2`, …) so the working filename
+ * starts without it. A lone numeric tag, such as a shot ranking, stays unless
+ * another clip shows the number is only there to keep two names apart.
+ * The number is added back later, at rename time, only if the name collides.
  */
-export function displayStem(stem: string, separator: string, stems: string[]): string {
+export function displayStem(
+  stem: string,
+  separator: string,
+  stems: string[],
+  keptValues: ReadonlySet<string> = new Set(),
+): string {
   if (!separator) return stem;
   const escaped = separator.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = new RegExp(`^(.*)${escaped}(\\d+)$`).exec(stem);
-  if (!match) return stem;
-  const n = Number(match[2]);
-  if (!Number.isInteger(n) || n < 2) return stem;
-  const prefix = match[1];
-  if (!prefix) return stem;
-  const related = stems.some((other) => {
-    if (other === stem) return false;
-    if (other === prefix) return true;
-    if (!other.startsWith(`${prefix}${separator}`)) return false;
-    return /^\d+$/.test(other.slice(prefix.length + separator.length));
-  });
-  return related ? prefix : stem;
+  const pattern = new RegExp(`^(.*)${escaped}(\\d+)$`);
+  let current = stem;
+  for (let step = 0; step < 4; step += 1) {
+    const match = pattern.exec(current);
+    if (!match) return current;
+    const n = Number(match[2]);
+    if (!Number.isInteger(n) || n < 1) return current;
+    const prefix = match[1];
+    if (!prefix) return current;
+    const token = match[2];
+    const related = stems.some((other) => {
+      if (other === current) return false;
+      if (other === prefix) return true;
+      if (!other.startsWith(`${prefix}${separator}`)) return false;
+      return /^\d+$/.test(other.slice(prefix.length + separator.length));
+    });
+    if (keptValues.has(token) && !related) return current;
+    current = prefix;
+  }
+  return current;
+}
+
+/** Numeric tag values that should stay on a name unless they are a collision suffix. */
+export function numericTagValues(setup: TagSetup): Set<string> {
+  const values = new Set<string>();
+  for (const category of setup.categories) {
+    for (const value of category.values) {
+      const token = value.trim();
+      if (/^\d+$/.test(token)) values.add(token);
+    }
+  }
+  return values;
+}
+
+/** Stem shown for editing: collision numbers already removed. */
+export function editingStem(setup: TagSetup, stem: string, stems: string[]): string {
+  return displayStem(stem, setup.separator, stems, numericTagValues(setup));
 }
 
 export function buildWorkingFilename(

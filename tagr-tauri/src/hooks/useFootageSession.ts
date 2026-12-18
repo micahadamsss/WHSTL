@@ -3,7 +3,8 @@ import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClipFile } from "../types/clip";
-import type { RenameRequest, RenameResult } from "./useTaggingSession";
+import type { DeletedClipUndo, RenameRequest, RenameResult } from "./useTaggingSession";
+import { clearPreviewCache, invalidatePlaybackCache, warmClips } from "../lib/previews";
 import { isTauri } from "../lib/tauriEnv";
 
 const LAST_FOLDER_KEY = "tagr.lastFolder";
@@ -47,8 +48,10 @@ export function useFootageSession() {
   const [readyScan, setReadyScan] = useState(0);
   const [proxyProgress, setProxyProgress] = useState(1);
   const [proxyReady, setProxyReady] = useState(false);
+  const [proxyGeneration, setProxyGeneration] = useState(0);
   const batchRef = useRef(0);
   const proxyRun = useRef(0);
+  const folderRef = useRef<string | null>(null);
   const selectionRef = useRef(selection);
   selectionRef.current = selection;
 
@@ -64,6 +67,11 @@ export function useFootageSession() {
       clipsRef.current = result;
       setClips(result);
       setHistory([]);
+      if (folderRef.current !== path) {
+        clearPreviewCache();
+        folderRef.current = path;
+      }
+      void warmClips(result.map((clip) => clip.path));
       setFolderPath(path);
       setSelection(result.length > 0 ? only(0) : EMPTY);
       setScanId((current) => current + 1);
@@ -93,7 +101,9 @@ export function useFootageSession() {
     }
   }, [scanFolder]);
 
-  const proxyActive = isTauri() && scanId > 0 && readyScan !== scanId;
+  // The picture is the camera file in Apple's player. A proxy batch would spend the
+  // CPU that player needs, so opening a folder no longer starts one.
+  const proxyActive = false && isTauri() && scanId > 0 && readyScan !== scanId;
 
   useEffect(() => {
     if (!proxyActive) return;
@@ -169,7 +179,7 @@ export function useFootageSession() {
     return () => {
       cancelled = true;
     };
-  }, [proxyActive, scanId]);
+  }, [proxyActive, scanId, proxyGeneration]);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -245,14 +255,15 @@ export function useFootageSession() {
     [applyRenames, selection],
   );
 
-  /** Deletes the files from disk and drops them from the bin. */
-  const deleteClips = useCallback(async (paths: string[], order?: string[]): Promise<string[]> => {
+  /** Moves the files out of the folder and drops them from the bin. Undo can put them back. */
+  const deleteClips = useCallback(async (paths: string[], order?: string[]): Promise<{ path: string; stash: string }[]> => {
     if (!isTauri()) throw new Error("Deleting clips runs in the desktop app.");
     if (paths.length === 0) return [];
-    const outcome = await invoke<{ deleted: string[]; error: string | null }>("delete_clips", {
-      paths,
-    });
-    const gone = new Set(outcome.deleted);
+    const outcome = await invoke<{ deleted: { path: string; stash: string }[]; error: string | null }>(
+      "delete_clips",
+      { paths },
+    );
+    const gone = new Set(outcome.deleted.map((item) => item.path));
     const current = clipsRef.current;
     const keep = current.filter((clip) => !gone.has(clip.path));
     clipsRef.current = keep;
@@ -279,6 +290,44 @@ export function useFootageSession() {
     return outcome.deleted;
   }, []);
 
+  /** Puts a deleted clip back in the folder and the bin. */
+  const restoreDeleted = useCallback(async (items: DeletedClipUndo[]): Promise<{ restored: string[]; error: string | null }> => {
+    if (!isTauri() || items.length === 0) return { restored: [], error: null };
+    const outcome = await invoke<{ restored: string[]; error: string | null }>("restore_deleted", {
+      items: items.map((item) => ({ path: item.clip.path, stash: item.stash })),
+    });
+    const back = new Set(outcome.restored);
+    const returning = items.filter((item) => back.has(item.clip.path));
+    if (returning.length > 0) {
+      const next = [...clipsRef.current];
+      for (const item of [...returning].sort((a, b) => a.index - b.index)) {
+        const index = Math.min(Math.max(item.index, 0), next.length);
+        next.splice(index, 0, item.clip);
+      }
+      clipsRef.current = next;
+      setClips(next);
+      const paths = new Set(returning.map((item) => item.clip.path));
+      const indices = next.flatMap((clip, index) => (paths.has(clip.path) ? [index] : []));
+      setSelection(
+        indices.length > 0
+          ? { indices, primary: indices[0], anchor: indices[0] }
+          : EMPTY,
+      );
+      void warmClips([...paths]);
+    }
+    return outcome;
+  }, []);
+
+  const purgeDeleted = useCallback(async () => {
+    if (!isTauri()) return;
+    await invoke("purge_undo_stash");
+  }, []);
+
+  const discardDeleted = useCallback(async (stashes: string[]) => {
+    if (!isTauri() || stashes.length === 0) return;
+    await invoke("discard_deleted", { stashes });
+  }, []);
+
   /** Puts the last renamed batch back to its old names and reselects those clips. */
   const undoRename = useCallback(async (): Promise<RenameResult[]> => {
     const last = history[history.length - 1];
@@ -301,6 +350,16 @@ export function useFootageSession() {
   const selectedIndex = selection.primary;
   const selectedClip = selectedIndex !== null && clips[selectedIndex] ? clips[selectedIndex] : null;
 
+  const rebuildProxies = useCallback(async () => {
+    if (!isTauri()) return;
+    await invoke("clear_proxies");
+    invalidatePlaybackCache();
+    setProxyReady(false);
+    setProxyProgress(0);
+    setReadyScan(-1);
+    setProxyGeneration((current) => current + 1);
+  }, []);
+
   return {
     folderPath,
     clips,
@@ -318,10 +377,14 @@ export function useFootageSession() {
     selectPrevious,
     renameClips,
     deleteClips,
+    restoreDeleted,
+    purgeDeleted,
+    discardDeleted,
     undoRename,
     canUndoRename: history.length > 0,
     proxyActive,
     proxyProgress,
     proxyReady,
+    rebuildProxies,
   };
 }

@@ -8,12 +8,24 @@ fn extract_attached(ffmpeg: &Path, clip: &Path, out: &Path) -> bool {
     let copied = Command::new(ffmpeg)
         .args(["-hide_banner", "-loglevel", "error", "-i"])
         .arg(clip)
-        .args(["-map", "0:v:m:attached_pic", "-frames:v", "1", "-c", "copy", "-y"])
+        .args([
+            "-map",
+            "0:v:m:attached_pic",
+            "-frames:v",
+            "1",
+            "-c",
+            "copy",
+            "-y",
+        ])
         .arg(out)
         .status()
         .map(|status| status.success())
         .unwrap_or(false);
-    copied && out.is_file() && fs::metadata(out).map(|meta| meta.len() > 0).unwrap_or(false)
+    copied
+        && out.is_file()
+        && fs::metadata(out)
+            .map(|meta| meta.len() > 0)
+            .unwrap_or(false)
 }
 
 fn extract_frame(ffmpeg: &Path, clip: &Path, out: &Path, seek: Option<&str>) -> bool {

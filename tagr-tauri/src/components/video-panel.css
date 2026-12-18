@@ -37,6 +37,12 @@
   gap: 8px;
 }
 
+.video-panel__toggles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .video-panel__autoplay {
   display: inline-flex;
   align-items: center;
@@ -112,6 +118,8 @@
 /* Sized to the clip's own aspect ratio so it fills the stage without letterbox bars. */
 .video-panel__video {
   display: block;
+  position: relative;
+  z-index: 1;
   width: min(100cqw, 100cqh * var(--video-aspect, 1.7778));
   height: min(100cqh, 100cqw / var(--video-aspect, 1.7778));
   border-radius: 12px;
@@ -125,8 +133,21 @@
   cursor: grabbing;
 }
 
+/* The native player is positioned over this box, which fills the stage. */
+.video-panel__picture {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.video-panel__native {
+  pointer-events: none;
+  background: #000;
+}
+
 .video-panel__preparing {
   position: relative;
+  z-index: 3;
   display: grid;
   place-items: center;
   width: 100%;
@@ -136,10 +157,26 @@
 .video-panel__poster {
   position: absolute;
   inset: 0;
+  z-index: 2;
   width: 100%;
   height: 100%;
   object-fit: contain;
+  pointer-events: none;
   filter: blur(6px) brightness(0.55);
+}
+
+.video-panel__poster--hold {
+  filter: none;
+}
+
+/* Real size and opacity, so WebKit still decodes the first frame before the clip is shown. */
+.video-panel__pool {
+  position: absolute;
+  width: min(100cqw, 100cqh * var(--video-aspect, 1.7778));
+  height: min(100cqh, 100cqw / var(--video-aspect, 1.7778));
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .video-panel__preparing-card {
@@ -198,6 +235,7 @@
 
 .video-panel__speed {
   position: absolute;
+  z-index: 3;
   top: 10px;
   right: 10px;
   padding: 3px 9px;

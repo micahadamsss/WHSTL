@@ -29,6 +29,7 @@ type ClipListProps = {
   proxyProgress?: number;
   /** The checkmark only shows when every clip actually got a playback file. */
   proxyReady?: boolean;
+  onRebuildProxies?: () => void;
 };
 
 function ProxyStatus({
@@ -109,6 +110,7 @@ export function ClipList({
   proxyActive = false,
   proxyProgress = 0,
   proxyReady = false,
+  onRebuildProxies,
 }: ClipListProps) {
   const selected = new Set(selectedIndices);
   const count = entries.length;
@@ -140,6 +142,11 @@ export function ClipList({
         </div>
         <div className="clip-list__meta">
           <ProxyStatus active={proxyActive} progress={proxyProgress} ready={proxyReady} />
+          {count > 0 && onRebuildProxies && (
+            <button type="button" className="clip-list__rebuild" onClick={onRebuildProxies}>
+              Rebuild proxies
+            </button>
+          )}
           <div className="clip-bin__tools">
             <div className="clip-bin__size">
               <input

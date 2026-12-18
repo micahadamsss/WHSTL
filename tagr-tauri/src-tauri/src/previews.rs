@@ -5,7 +5,8 @@ use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
+use std::time::UNIX_EPOCH;
 use tauri::Emitter;
 
 use crate::media;
@@ -13,6 +14,8 @@ use crate::media;
 /// Highest bitrate we trust the webview to stream from disk without stalling.
 const MAX_DIRECT_BITRATE: u64 = 80_000_000;
 const MAX_DIRECT_HEIGHT: u64 = 2160;
+/// Proxy frame height. Width follows the picture, capped at 16:9 of this height.
+const PROXY_HEIGHT: u32 = 720;
 
 /// One proxy at a time; FFmpeg already saturates every core.
 static BUILD_LOCK: Mutex<()> = Mutex::new(());
@@ -62,6 +65,7 @@ struct Plan {
     fps: f64,
 }
 
+#[derive(Clone)]
 struct Probe {
     codec: String,
     pix_fmt: String,
@@ -71,7 +75,39 @@ struct Probe {
     fps: f64,
 }
 
+fn probe_cache() -> &'static Mutex<HashMap<(PathBuf, u128, u64), Option<Probe>>> {
+    static CACHE: OnceLock<Mutex<HashMap<(PathBuf, u128, u64), Option<Probe>>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn probe_key(clip: &Path) -> Option<(PathBuf, u128, u64)> {
+    let meta = fs::metadata(clip).ok()?;
+    let modified = meta
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+        .map(|duration| duration.as_nanos())
+        .unwrap_or(0);
+    Some((clip.to_path_buf(), modified, meta.len()))
+}
+
 fn probe(clip: &Path) -> Option<Probe> {
+    let Some(key) = probe_key(clip) else {
+        return probe_uncached(clip);
+    };
+    if let Ok(cache) = probe_cache().lock() {
+        if let Some(hit) = cache.get(&key) {
+            return hit.clone();
+        }
+    }
+    let result = probe_uncached(clip);
+    if let Ok(mut cache) = probe_cache().lock() {
+        cache.entry(key).or_insert_with(|| result.clone());
+    }
+    result
+}
+
+fn probe_uncached(clip: &Path) -> Option<Probe> {
     let output = Command::new(media::ffprobe()?)
         .args(["-v", "error", "-select_streams", "v:0"])
         .args([
@@ -118,7 +154,11 @@ fn parse_rate(value: &str) -> f64 {
 
 /// 120fps proxies stall the webview and often fail to open a second hardware encoder.
 fn video_filter(fps: f64) -> String {
-    let scale = "scale='min(1920,iw)':'min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2";
+    let height = PROXY_HEIGHT;
+    let width = PROXY_HEIGHT * 16 / 9;
+    let scale = format!(
+        "scale='min({width},iw)':'min({height},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2"
+    );
     if fps > 60.5 {
         format!("{scale},fps=60,format=yuv420p")
     } else {
@@ -249,7 +289,14 @@ fn encode(
         return EncodeStatus::Failed;
     };
     let child = Command::new(ffmpeg)
-        .args(["-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1"])
+        .args([
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-nostats",
+            "-progress",
+            "pipe:1",
+        ])
         .arg("-i")
         .arg(clip)
         .args(["-map", "0:v:0", "-map", "0:a:0?"])
@@ -259,13 +306,26 @@ fn encode(
             "-pix_fmt",
             "yuv420p",
             "-g",
-            "30",
+            "6",
+            "-keyint_min",
+            "6",
+            "-bf",
+            "0",
+            // libx264 clamps keyint_min to keyint/2+1 and its scene detector then
+            // inserts a keyframe at that shorter gap. Turning scene cuts off keeps
+            // the interval at 6 frames on both encoders.
+            "-sc_threshold",
+            "0",
             "-c:a",
             "aac",
             "-b:a",
             "128k",
+            // Fragmented output can start playing before the encode finishes.
+            // The finished file is remuxed with the index at the front.
             "-movflags",
-            "+faststart",
+            "frag_keyframe+empty_moov+default_base_moof",
+            "-flush_packets",
+            "1",
             "-f",
             "mp4",
             "-y",
@@ -306,10 +366,7 @@ fn encode(
         }
     }
     // A finished file stays. Switching clips only abandons an encode we actually killed.
-    let exited_ok = child
-        .wait()
-        .map(|status| status.success())
-        .unwrap_or(false);
+    let exited_ok = child.wait().map(|status| status.success()).unwrap_or(false);
     if interrupted {
         EncodeStatus::Interrupted
     } else if exited_ok && proxy_file_ok(out) {
@@ -325,6 +382,32 @@ enum ProxyBuild {
     Ready(PathBuf),
     Interrupted,
     Failed,
+}
+
+/// Turns a finished fragmented encode into a faststart MP4 the player can seek immediately.
+fn finish_proxy(partial: &Path, out: &Path) -> bool {
+    if let Some(ffmpeg) = media::ffmpeg() {
+        let staged = out.with_extension("fast.mp4");
+        let remuxed = Command::new(ffmpeg)
+            .args(["-hide_banner", "-loglevel", "error", "-y", "-i"])
+            .arg(partial)
+            .args(["-c", "copy", "-movflags", "+faststart", "-f", "mp4"])
+            .arg(&staged)
+            .status()
+            .map(|status| status.success())
+            .unwrap_or(false);
+        let staged_ok = remuxed
+            && staged.is_file()
+            && fs::metadata(&staged)
+                .map(|meta| meta.len() > 0)
+                .unwrap_or(false);
+        if staged_ok && fs::rename(&staged, out).is_ok() {
+            let _ = fs::remove_file(partial);
+            return true;
+        }
+        let _ = fs::remove_file(&staged);
+    }
+    fs::rename(partial, out).is_ok()
 }
 
 fn build_proxy(
@@ -361,7 +444,7 @@ fn build_proxy(
         other => other,
     };
     match status {
-        EncodeStatus::Finished if fs::rename(&partial, &out).is_ok() => ProxyBuild::Ready(out),
+        EncodeStatus::Finished if finish_proxy(&partial, &out) => ProxyBuild::Ready(out),
         EncodeStatus::Interrupted => {
             let _ = fs::remove_file(&partial);
             ProxyBuild::Interrupted
@@ -442,10 +525,18 @@ impl Drop for BatchRun {
 }
 
 /// Plays immediately: a cached proxy, the camera file, or the camera file while a proxy is queued.
+/// `prioritize` defaults to true. Pass false when only pre-warming the next clip, so it cannot
+/// steal the encode slot from the clip the player is actually waiting on.
 #[tauri::command]
-pub async fn open_clip(app: tauri::AppHandle, path: String) -> Result<OpenClip, String> {
-    if let Ok(mut slot) = PRIORITY.lock() {
-        *slot = Some(path.clone());
+pub async fn open_clip(
+    app: tauri::AppHandle,
+    path: String,
+    prioritize: Option<bool>,
+) -> Result<OpenClip, String> {
+    if prioritize.unwrap_or(true) {
+        if let Ok(mut slot) = PRIORITY.lock() {
+            *slot = Some(path.clone());
+        }
     }
     let cache_dir = media::cache_dir(&app, "previews")?;
     tauri::async_runtime::spawn_blocking(move || {
@@ -468,6 +559,101 @@ pub struct OpenClip {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ReadyClip {
+    path: String,
+    playback: String,
+}
+
+/// Playback paths for clips whose proxy is already on disk. Does not probe camera files,
+/// so opening a large folder can fill the player cache without an ffprobe per clip.
+#[tauri::command]
+pub async fn plan_ready_clips(
+    app: tauri::AppHandle,
+    paths: Vec<String>,
+) -> Result<Vec<ReadyClip>, String> {
+    let cache_dir = media::cache_dir(&app, "previews")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        paths
+            .into_iter()
+            .filter_map(|path| {
+                let file = media::cache_file(&cache_dir, Path::new(&path), "mp4")?;
+                if !file.is_file() {
+                    return None;
+                }
+                Some(ReadyClip {
+                    path,
+                    playback: file.to_string_lossy().into_owned(),
+                })
+            })
+            .collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Size of the proxy file currently being written for `path`. Zero when none exists.
+#[tauri::command]
+pub async fn proxy_partial_size(app: tauri::AppHandle, path: String) -> Result<u64, String> {
+    let cache_dir = media::cache_dir(&app, "previews")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(out) = media::cache_file(&cache_dir, Path::new(&path), "mp4") else {
+            return 0;
+        };
+        fs::metadata(out.with_extension("part.mp4"))
+            .map(|meta| meta.len())
+            .unwrap_or(0)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Bytes of the proxy currently being written for `path`, starting at `offset`.
+/// Empty when that encode has not produced a file yet.
+#[tauri::command]
+pub async fn read_proxy_chunk(
+    app: tauri::AppHandle,
+    path: String,
+    offset: u64,
+) -> Result<tauri::ipc::Response, String> {
+    let cache_dir = media::cache_dir(&app, "previews")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(out) = media::cache_file(&cache_dir, Path::new(&path), "mp4") else {
+            return Ok(tauri::ipc::Response::new(Vec::new()));
+        };
+        let partial = out.with_extension("part.mp4");
+        Ok(tauri::ipc::Response::new(read_from(
+            &partial,
+            offset,
+            512 * 1024,
+        )))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn read_from(path: &Path, offset: u64, max: usize) -> Vec<u8> {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(mut file) = fs::File::open(path) else {
+        return Vec::new();
+    };
+    let len = file.metadata().map(|meta| meta.len()).unwrap_or(0);
+    if offset >= len {
+        return Vec::new();
+    }
+    if file.seek(SeekFrom::Start(offset)).is_err() {
+        return Vec::new();
+    }
+    let want = ((len - offset) as usize).min(max);
+    let mut buf = vec![0; want];
+    let Ok(read) = file.read(&mut buf) else {
+        return Vec::new();
+    };
+    buf.truncate(read);
+    buf
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ProxyBatchOutcome {
     /// False when a newer folder import took over. The caller must not treat that as success.
     completed: bool,
@@ -480,6 +666,35 @@ fn stopped() -> ProxyBatchOutcome {
         completed: false,
         failed: Vec::new(),
     }
+}
+
+/// Deletes generated proxies so the next batch builds them again.
+#[tauri::command]
+pub async fn clear_proxies(app: tauri::AppHandle) -> Result<(), String> {
+    let next = BATCH_ID.load(Ordering::Relaxed).saturating_add(1);
+    BATCH_ID.store(next, Ordering::Relaxed);
+    let cache_dir = media::cache_dir(&app, "previews")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let entries = match fs::read_dir(&cache_dir) {
+            Ok(entries) => entries,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(err) => return Err(err.to_string()),
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("");
+            if name.ends_with(".mp4") {
+                let _ = fs::remove_file(path);
+            }
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|error| error.to_string())
+    .and_then(|result| result)
 }
 
 /// Builds missing proxies in the background. The clip being watched is encoded next.
@@ -544,9 +759,16 @@ pub async fn prepare_proxies(
             let clip = Path::new(&path);
             let plan = plan_clip(&cache_dir, clip);
             let playback = if plan.pending {
-                match build_proxy(&cache_dir, clip, plan.duration, plan.fps, batch, &|fraction| {
-                    emit_progress(base + fraction / total);
-                }) {
+                match build_proxy(
+                    &cache_dir,
+                    clip,
+                    plan.duration,
+                    plan.fps,
+                    batch,
+                    &|fraction| {
+                        emit_progress(base + fraction / total);
+                    },
+                ) {
                     ProxyBuild::Ready(proxy) => proxy.to_string_lossy().into_owned(),
                     ProxyBuild::Interrupted => {
                         if batch_cancelled(batch) {
@@ -601,5 +823,7 @@ mod tests {
         assert!(video_filter(119.88).contains("fps=60"));
         assert!(!video_filter(59.94).contains("fps=60"));
         assert!(!video_filter(0.0).contains("fps=60"));
+        assert!(video_filter(59.94).contains("min(1280,iw)"));
+        assert!(video_filter(59.94).contains("min(720,ih)"));
     }
 }
