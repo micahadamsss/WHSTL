@@ -1,5 +1,6 @@
-//! The picture in the TAGR window. Apple's player draws the camera file until that
-//! clip's finished proxy exists, then swaps to the proxy without jumping the playhead.
+//! The picture in the TAGR window. Apple's player draws the camera file. When proxy
+//! playback is on and that clip's finished proxy exists, it swaps to the proxy
+//! without jumping the playhead.
 //! The webview keeps the bins, tags, and buttons, and tells this view where the picture sits.
 
 use std::path::Path;
@@ -606,7 +607,12 @@ fn open_path(path: String) -> Result<(), String> {
             None
         };
         let (item, media) = match preloaded {
-            Some((Some(item), media)) if !media.is_empty() => (item, media),
+            Some((Some(item), media))
+                if !media.is_empty()
+                    && (media == path || previews::proxy_playback_enabled()) =>
+            {
+                (item, media)
+            }
             _ => (item_for(&path, mtm)?, path.clone()),
         };
         unsafe {
@@ -947,6 +953,79 @@ pub fn player_preload(app: AppHandle, path: String) -> Result<(), String> {
         ensure(&window)?;
         preload_media(path, media)
     })?
+}
+
+/// Puts the open clip on the camera file, at the same time, and drops a proxy preload.
+fn show_camera(source: String, at: f64) -> Result<(), String> {
+    let mtm = marker()?;
+    let item = item_for(&source, mtm)?;
+    let rate = wanted_rate();
+    PLAYER.with(|slot| {
+        let mut borrowed = slot.borrow_mut();
+        let Some(native) = borrowed.as_mut() else {
+            return Err("The player is not on screen.".to_string());
+        };
+        if native.path != source {
+            return Ok(());
+        }
+        native.adopt_gen = native.adopt_gen.wrapping_add(1);
+        native.pending = None;
+        native.deferred = None;
+        native.hold_playing = None;
+        native.preload = None;
+        native.preload_source.clear();
+        native.preload_media.clear();
+        unsafe {
+            native.player.replaceCurrentItemWithPlayerItem(Some(&item));
+        }
+        native.media = source;
+        native.using_proxy = false;
+        Ok(())
+    })?;
+    seek_to(at, true);
+    set_rate(rate);
+    Ok(())
+}
+
+fn clear_preload() {
+    PLAYER.with(|slot| {
+        let mut borrowed = slot.borrow_mut();
+        let Some(native) = borrowed.as_mut() else {
+            return;
+        };
+        native.preload = None;
+        native.preload_source.clear();
+        native.preload_media.clear();
+    });
+}
+
+/// Follows the proxy playback setting for the clip that is already open.
+#[tauri::command]
+pub fn player_sync_proxy(app: AppHandle) -> Result<(), String> {
+    let snapshot = on_main(&app, || {
+        clear_preload();
+        PLAYER.with(|slot| {
+            let slot = slot.borrow();
+            slot.as_ref().map(|native| {
+                let time = finite(unsafe { native.player.currentTime().seconds() });
+                (native.path.clone(), native.using_proxy, time)
+            })
+        })
+    })?;
+    let Some((path, using_proxy, time)) = snapshot else {
+        return Ok(());
+    };
+    if previews::proxy_playback_enabled() {
+        if !using_proxy {
+            if let Some(proxy) = lookup_proxy(&app, &path)? {
+                let proxy = proxy.to_string_lossy().into_owned();
+                on_main(&app, move || begin_adopt(path, proxy, Some(time)))?;
+            }
+        }
+    } else if using_proxy {
+        on_main(&app, move || show_camera(path, time))??;
+    }
+    Ok(())
 }
 
 /// Swap the open clip to its finished proxy. `time` is the scrub-release position.

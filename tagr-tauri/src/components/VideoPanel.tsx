@@ -21,6 +21,7 @@ import {
   RewindIcon,
 } from "./TransportIcons";
 import { useProxyMarks } from "../lib/previews";
+import { useProxyPlayback } from "../lib/proxyPlayback";
 import { isTauri } from "../lib/tauriEnv";
 import { cachedThumbnail, requestThumbnail } from "../lib/thumbnails";
 import "./video-panel.css";
@@ -119,7 +120,8 @@ export function VideoPanel({
   const [loadError, setLoadError] = useState(false);
   const [usingProxy, setUsingProxy] = useState(false);
   const [pictureDrag, setPictureDrag] = useState(false);
-  const marks = useProxyMarks(clip ? [clip.path] : [], Boolean(clip));
+  const proxyPlayback = useProxyPlayback();
+  const marks = useProxyMarks(clip ? [clip.path] : [], Boolean(clip) && proxyPlayback);
   const mark = clip ? marks.get(clip.path) : undefined;
   const [, setPosterTick] = useState(0);
   const poster = clip ? cachedThumbnail(clip.path) : undefined;
@@ -230,6 +232,7 @@ export function VideoPanel({
       "proxy-ready",
       (event) => {
         if (event.payload.source !== source) return;
+        if (!proxyPlayback) return;
         if (event.payload.mode === "original" || event.payload.mode === "failed") return;
         adopt(event.payload.playback);
       },
@@ -239,7 +242,7 @@ export function VideoPanel({
       pendingProxy.current = null;
       void unlisten.then((stop) => stop());
     };
-  }, [clip?.path]);
+  }, [clip?.path, proxyPlayback]);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -402,15 +405,17 @@ export function VideoPanel({
     window.addEventListener("pointerup", onUp);
   };
 
-  const sourceLabel = usingProxy
-    ? "Proxy"
-    : mark === "original"
-      ? "Original"
-      : mark === "failed" || loadError
-        ? "No proxy"
-        : mark === "ready"
-          ? "Ready"
-          : "Building";
+  const sourceLabel = !proxyPlayback
+    ? "Original"
+    : usingProxy
+      ? "Proxy"
+      : mark === "original"
+        ? "Original"
+        : mark === "failed" || loadError
+          ? "No proxy"
+          : mark === "ready"
+            ? "Ready"
+            : "Building";
 
   return (
     <GlassPanel className="video-panel">
@@ -425,15 +430,17 @@ export function VideoPanel({
                   : "video-panel__source"
               }
               title={
-                usingProxy
-                  ? "Playback is the proxy"
-                  : mark === "original"
-                    ? "This clip plays the original file"
-                    : mark === "failed"
-                      ? "No proxy for this clip"
-                      : mark === "ready"
-                        ? "The proxy is ready and playback is switching to it"
-                        : "Proxy is still building. Playback is the original file"
+                !proxyPlayback
+                  ? "Proxy playback is off. This clip plays the original file"
+                  : usingProxy
+                    ? "Playback is the proxy"
+                    : mark === "original"
+                      ? "This clip plays the original file"
+                      : mark === "failed"
+                        ? "No proxy for this clip"
+                        : mark === "ready"
+                          ? "The proxy is ready and playback is switching to it"
+                          : "Proxy is still building. Playback is the original file"
               }
             >
               {sourceLabel}

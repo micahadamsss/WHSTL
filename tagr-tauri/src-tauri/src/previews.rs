@@ -30,6 +30,23 @@ static OPEN_CLIP: Mutex<Option<String>> = Mutex::new(None);
 static QUEUED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// Finished proxy files are kept under this many bytes. Default 30 GB.
 static CACHE_LIMIT: AtomicU64 = AtomicU64::new(DEFAULT_CACHE_LIMIT);
+/// Proxy playback is off until Settings turns it on. The first launch stays on the camera file.
+static PROXY_PLAYBACK: AtomicBool = AtomicBool::new(false);
+
+/// Whether a finished proxy should be used for playback.
+pub fn proxy_playback_enabled() -> bool {
+    PROXY_PLAYBACK.load(Ordering::Relaxed)
+}
+
+/// Turns proxy playback on or off. Turning it off stops the proxy batch that is running.
+#[tauri::command]
+pub fn set_proxy_playback(enabled: bool) {
+    PROXY_PLAYBACK.store(enabled, Ordering::Relaxed);
+    if !enabled {
+        let next = BATCH_ID.load(Ordering::Relaxed).saturating_add(1);
+        BATCH_ID.store(next, Ordering::Relaxed);
+    }
+}
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -675,6 +692,9 @@ pub async fn clip_preview(app: tauri::AppHandle, path: String) -> Result<Preview
             path: path.clone(),
             is_proxy: false,
         };
+        if !proxy_playback_enabled() {
+            return direct;
+        }
         let plan = plan_clip(&cache_dir, clip);
         if !plan.pending {
             return PreviewSource {
@@ -756,6 +776,12 @@ pub async fn open_clip(
     }
     let cache_dir = media::cache_dir(&app, "previews")?;
     tauri::async_runtime::spawn_blocking(move || {
+        if !proxy_playback_enabled() {
+            return Ok(OpenClip {
+                playback: path.clone(),
+                pending: false,
+            });
+        }
         let plan = plan_clip(&cache_dir, Path::new(&path));
         Ok(OpenClip {
             playback: plan.playback.to_string_lossy().into_owned(),
@@ -789,6 +815,9 @@ pub async fn plan_ready_clips(
 ) -> Result<Vec<ReadyClip>, String> {
     let cache_dir = media::cache_dir(&app, "previews")?;
     tauri::async_runtime::spawn_blocking(move || {
+        if !proxy_playback_enabled() {
+            return Vec::new();
+        }
         paths
             .into_iter()
             .filter_map(|path| {
@@ -938,7 +967,7 @@ fn is_play_original(clip: &Path) -> bool {
 /// The renamed faststart proxy, after `.fast.mp4` has been moved into place.
 /// Never the growing `.part.mp4`, and never a clip marked play-original.
 pub fn playback_proxy(cache_dir: &Path, clip: &Path) -> Option<PathBuf> {
-    if is_play_original(clip) {
+    if !proxy_playback_enabled() || is_play_original(clip) {
         return None;
     }
     let file = media::proxy_file(cache_dir, clip)?;
@@ -979,6 +1008,13 @@ pub async fn prepare_proxies(
     paths: Vec<String>,
     batch: u64,
 ) -> Result<ProxyBatchOutcome, String> {
+    if !proxy_playback_enabled() {
+        return Ok(ProxyBatchOutcome {
+            completed: true,
+            failed: Vec::new(),
+            unplayable: Vec::new(),
+        });
+    }
     if !claim_batch(batch) {
         return Ok(stopped());
     }

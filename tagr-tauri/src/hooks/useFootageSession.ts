@@ -6,6 +6,7 @@ import type { ClipFile } from "../types/clip";
 import type { DeletedClipUndo, RenameRequest, RenameResult } from "./useTaggingSession";
 import { clearPreviewCache, warmClips } from "../lib/previews";
 import { proxyCacheGb } from "../lib/proxyCache";
+import { proxyPlaybackEnabled, syncProxyPlayback, useProxyPlayback } from "../lib/proxyPlayback";
 import { isTauri } from "../lib/tauriEnv";
 
 const LAST_FOLDER_KEY = "tagr.lastFolder";
@@ -73,7 +74,9 @@ export function useFootageSession() {
         clearPreviewCache();
         folderRef.current = path;
       }
-      void warmClips(result.map((clip) => clip.path));
+      if (proxyPlaybackEnabled()) {
+        void warmClips(result.map((clip) => clip.path));
+      }
       setFolderPath(path);
       setSelection(result.length > 0 ? only(0) : EMPTY);
       setUnplayable([]);
@@ -109,8 +112,23 @@ export function useFootageSession() {
     }
   }, [scanFolder]);
 
+  const proxyPlayback = useProxyPlayback();
+
   // One proxy at a time. The open clip is moved to the front of the encode queue.
-  const proxyActive = isTauri() && scanId > 0 && readyScan !== scanId;
+  const proxyActive = isTauri() && proxyPlayback && scanId > 0 && readyScan !== scanId;
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    if (!proxyPlayback) {
+      proxyRun.current += 1;
+      setProxyReady(false);
+      setProxyProgress(1);
+      setReadyScan(scanId);
+      clearPreviewCache();
+      return;
+    }
+    setReadyScan(0);
+  }, [proxyPlayback, scanId]);
 
   useEffect(() => {
     if (!proxyActive) return;
@@ -214,10 +232,18 @@ export function useFootageSession() {
 
   useEffect(() => {
     if (!isTauri()) return;
-    const saved = localStorage.getItem(LAST_FOLDER_KEY);
-    if (saved) {
-      void scanFolder(saved);
-    }
+    let cancelled = false;
+    void (async () => {
+      await syncProxyPlayback();
+      if (cancelled) return;
+      const saved = localStorage.getItem(LAST_FOLDER_KEY);
+      if (saved) {
+        await scanFolder(saved);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [scanFolder]);
 
   const selectClip = useCallback((index: number, mode: SelectMode = "single") => {
@@ -344,7 +370,9 @@ export function useFootageSession() {
           ? { indices, primary: indices[0], anchor: indices[0] }
           : EMPTY,
       );
-      void warmClips([...paths]);
+      if (proxyPlaybackEnabled()) {
+        void warmClips([...paths]);
+      }
     }
     return outcome;
   }, []);
