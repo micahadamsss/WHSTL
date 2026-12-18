@@ -57,6 +57,24 @@ type PlayerState = {
 
 const SHUTTLE_SPEEDS = [2, 4, 8];
 
+function useDialogOpen() {
+  const [open, setOpen] = useState(
+    () => typeof document !== "undefined" && document.querySelector('[role="dialog"], .setup-dialog') !== null,
+  );
+
+  useEffect(() => {
+    const sync = () => {
+      setOpen(document.querySelector('[role="dialog"], .setup-dialog') !== null);
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
+  return open;
+}
+
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const whole = Math.floor(seconds);
@@ -84,6 +102,8 @@ export function VideoPanel({
   onMutedChange,
   covered = false,
 }: VideoPanelProps) {
+  const dialogOpen = useDialogOpen();
+  const blocked = covered || dialogOpen;
   const stageRef = useRef<HTMLDivElement>(null);
   const scrubbing = useRef(false);
   const pendingProxy = useRef<string | null>(null);
@@ -138,7 +158,7 @@ export function VideoPanel({
         y: rect.top + (rect.height - height) / 2,
         width,
         height,
-        visible: Boolean(clip) && !covered && !loadError,
+        visible: Boolean(clip) && !blocked && !loadError,
       });
     };
     const observer = new ResizeObserver(send);
@@ -149,7 +169,7 @@ export function VideoPanel({
       observer.disconnect();
       window.removeEventListener("resize", send);
     };
-  }, [clip, frameReady, covered, loadError]);
+  }, [clip, frameReady, blocked, loadError]);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -355,7 +375,7 @@ export function VideoPanel({
   // The native picture handles the drag. This covers any strip it does not.
   // Far left is the start of the clip. Far right is the end.
   const onPictureDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!canPlay || duration <= 0 || event.button !== 0) return;
+    if (blocked || !canPlay || duration <= 0 || event.button !== 0) return;
     const startX = event.clientX;
     const picture = event.currentTarget;
     const span = duration;

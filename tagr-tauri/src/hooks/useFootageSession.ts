@@ -43,6 +43,7 @@ export function useFootageSession() {
   clipsRef.current = clips;
   const [selection, setSelection] = useState<Selection>(EMPTY);
   const [loading, setLoading] = useState(false);
+  const [pickingFolder, setPickingFolder] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<RenameBatch[]>([]);
   const [scanId, setScanId] = useState(0);
@@ -93,13 +94,18 @@ export function useFootageSession() {
       setError("Folder picker requires the Tauri app (npm run tauri dev).");
       return;
     }
-    const picked = await open({
-      directory: true,
-      multiple: false,
-      title: "Choose footage folder",
-    });
-    if (typeof picked === "string") {
-      await scanFolder(picked);
+    setPickingFolder(true);
+    try {
+      const picked = await open({
+        directory: true,
+        multiple: false,
+        title: "Choose footage folder",
+      });
+      if (typeof picked === "string") {
+        await scanFolder(picked);
+      }
+    } finally {
+      setPickingFolder(false);
     }
   }, [scanFolder]);
 
@@ -388,6 +394,7 @@ export function useFootageSession() {
     selectedClip,
     selectedClips,
     loading,
+    pickingFolder,
     error,
     setError,
     pickFolder,

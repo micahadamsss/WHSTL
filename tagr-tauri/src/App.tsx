@@ -352,7 +352,7 @@ export default function App() {
                   onAutoplayChange={setAutoplay}
                   muted={muted}
                   onMutedChange={setMuted}
-                  covered={setupOpen || settingsOpen}
+                  covered={setupOpen || settingsOpen || footage.pickingFolder}
                   onPreviousClip={visibleAt > 0 ? () => stepClip(-1) : undefined}
                   onNextClip={
                     visibleAt >= 0 && visibleAt < entries.length - 1 ? () => stepClip(1) : undefined

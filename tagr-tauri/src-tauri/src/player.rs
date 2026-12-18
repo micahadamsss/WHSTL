@@ -100,17 +100,26 @@ define_class!(
 
         #[unsafe(method(mouseEntered:))]
         fn mouse_entered(&self, _event: &NSEvent) {
-            show_scrub_cursor(false);
+            if picture_live() {
+                show_scrub_cursor(false);
+            }
         }
 
         #[unsafe(method(mouseMoved:))]
         fn mouse_moved(&self, _event: &NSEvent) {
+            if !picture_live() {
+                return;
+            }
             let grabbing = PICTURE_DRAG.with(|slot| slot.get().moved);
             show_scrub_cursor(grabbing);
         }
 
         #[unsafe(method(cursorUpdate:))]
         fn cursor_update(&self, _event: &NSEvent) {
+            if !picture_live() {
+                NSCursor::arrowCursor().set();
+                return;
+            }
             let grabbing = PICTURE_DRAG.with(|slot| slot.get().moved);
             show_scrub_cursor(grabbing);
         }
@@ -124,18 +133,27 @@ define_class!(
 
         #[unsafe(method(mouseDown:))]
         fn mouse_down(&self, event: &NSEvent) {
-            picture_mouse_down(self, event);
+            if picture_live() {
+                picture_mouse_down(self, event);
+            }
         }
 
         #[unsafe(method(mouseDragged:))]
         fn mouse_dragged(&self, event: &NSEvent) {
-            picture_mouse_dragged(self, event);
+            if picture_live() {
+                picture_mouse_dragged(self, event);
+            }
         }
 
         #[unsafe(method(mouseUp:))]
         fn mouse_up(&self, event: &NSEvent) {
-            picture_mouse_up(self, event);
-            show_scrub_cursor(false);
+            if picture_live() {
+                picture_mouse_up(self, event);
+                show_scrub_cursor(false);
+            } else {
+                cancel_picture_drag();
+                NSCursor::arrowCursor().set();
+            }
         }
     }
 );
@@ -161,6 +179,12 @@ thread_local! {
     /// True while a scrub is held down. A proxy that finishes then waits.
     static SCRUB_DRAG: Cell<bool> = const { Cell::new(false) };
     static PICTURE_DRAG: Cell<PictureDrag> = const { Cell::new(PictureDrag::EMPTY) };
+    /// False while the picture is hidden or a window is covering it.
+    static PICTURE_LIVE: Cell<bool> = const { Cell::new(false) };
+}
+
+fn picture_live() -> bool {
+    PICTURE_LIVE.with(|flag| flag.get())
 }
 
 #[derive(Clone, Copy)]
@@ -502,6 +526,14 @@ fn apply_frame(x: f64, y: f64, width: f64, height: f64, visible: bool) {
         }
         let show = visible && width > 2.0 && height > 2.0;
         native.overlay.setAlphaValue(if show { 1.0 } else { 0.0 });
+        // A transparent child window still sits above the page and keeps the
+        // scrub cursor unless it stops taking the mouse.
+        native.overlay.setIgnoresMouseEvents(!show);
+        PICTURE_LIVE.with(|flag| flag.set(show));
+        if !show {
+            cancel_picture_drag();
+            NSCursor::arrowCursor().set();
+        }
     });
 }
 
