@@ -13,8 +13,6 @@ use crate::media;
 
 /// Proxy frame height. Width follows the picture, capped at 16:9 of this height.
 const PROXY_HEIGHT: u32 = 720;
-/// One fixed curve for 10-bit and log footage, so the 8-bit proxy is not flat.
-const CONTRAST_CURVE: &str = "curves=master='0/0 0.15/0.05 0.5/0.55 0.85/0.95 1/1'";
 const DEFAULT_CACHE_LIMIT: u64 = 30 * 1024 * 1024 * 1024;
 
 /// One proxy at a time; FFmpeg already saturates every core.
@@ -69,7 +67,6 @@ struct Plan {
     pending: bool,
     duration: f64,
     fps: f64,
-    curve: bool,
     /// AVFoundation could not open the camera file, so the proxy is the playable copy.
     needs_ffmpeg: bool,
     play_original: bool,
@@ -79,11 +76,9 @@ struct Plan {
 struct Probe {
     codec: String,
     pix_fmt: String,
-    width: u64,
-    height: u64,
-    bits: u32,
-    color_transfer: String,
-    duration: f64,
+        width: u64,
+        height: u64,
+        duration: f64,
     fps: f64,
 }
 
@@ -136,7 +131,7 @@ fn probe_uncached(clip: &Path) -> Option<Probe> {
         .args(["-v", "error", "-select_streams", "v:0"])
         .args([
             "-show_entries",
-            "stream=codec_name,pix_fmt,width,height,bits_per_raw_sample,color_transfer,r_frame_rate:format=duration",
+            "stream=codec_name,pix_fmt,width,height,r_frame_rate:format=duration",
         ])
         .args(["-of", "default=nw=1"])
         .arg(clip)
@@ -156,8 +151,6 @@ fn probe_uncached(clip: &Path) -> Option<Probe> {
         pix_fmt: fields.get("pix_fmt").unwrap_or(&"").to_string(),
         width: number("width").unwrap_or(0.0) as u64,
         height: number("height").unwrap_or(0.0) as u64,
-        bits: number("bits_per_raw_sample").unwrap_or(0.0) as u32,
-        color_transfer: fields.get("color_transfer").unwrap_or(&"").to_string(),
         duration: number("duration").unwrap_or(0.0),
         fps: parse_rate(fields.get("r_frame_rate").copied().unwrap_or("")),
     })
@@ -178,8 +171,8 @@ fn parse_rate(value: &str) -> f64 {
     }
 }
 
-/// 120fps proxies are capped at 60. A contrast curve is added for 10-bit and log sources.
-fn video_filter(fps: f64, curve: bool) -> String {
+/// 120fps proxies are capped at 60. The picture is scaled and stored as 8-bit, with no contrast curve.
+fn video_filter(fps: f64) -> String {
     let height = PROXY_HEIGHT;
     let width = PROXY_HEIGHT * 16 / 9;
     let mut parts = vec![format!(
@@ -187,9 +180,6 @@ fn video_filter(fps: f64, curve: bool) -> String {
     )];
     if fps > 60.5 {
         parts.push("fps=60".to_string());
-    }
-    if curve {
-        parts.push(CONTRAST_CURVE.to_string());
     }
     parts.push("format=yuv420p".to_string());
     parts.join(",")
@@ -202,20 +192,6 @@ fn fits_in_1080p(width: u64, height: u64) -> bool {
     let long = width.max(height);
     let short = width.min(height);
     long <= 1920 && short <= 1080
-}
-
-fn needs_contrast_curve(info: &Probe) -> bool {
-    let fmt = info.pix_fmt.to_ascii_lowercase();
-    let ten_bit = info.bits >= 10
-        || fmt.contains("p10")
-        || fmt.contains("p12")
-        || fmt.contains("p16")
-        || fmt.contains("10le")
-        || fmt.contains("12le")
-        || fmt.contains("16le");
-    let transfer = info.color_transfer.to_ascii_lowercase();
-    let log = transfer.contains("log") || transfer == "smpte2084" || transfer == "arib-std-b67";
-    ten_bit || log
 }
 
 /// True when every video packet is a keyframe. Stops at the first predicted frame.
@@ -419,7 +395,6 @@ fn plan_clip(cache_dir: &Path, clip: &Path) -> Plan {
                 pending: false,
                 duration: 0.0,
                 fps: 0.0,
-                curve: false,
                 needs_ffmpeg: false,
                 play_original: false,
             };
@@ -428,10 +403,6 @@ fn plan_clip(cache_dir: &Path, clip: &Path) -> Plan {
     let class = classify(clip);
     let duration = class.as_ref().map(|item| item.info.duration).unwrap_or(0.0);
     let fps = class.as_ref().map(|item| item.info.fps).unwrap_or(0.0);
-    let curve = class
-        .as_ref()
-        .map(|item| needs_contrast_curve(&item.info))
-        .unwrap_or(false);
     let avfoundation = class
         .as_ref()
         .map(|item| item.avfoundation)
@@ -444,7 +415,6 @@ fn plan_clip(cache_dir: &Path, clip: &Path) -> Plan {
         pending: !play_original,
         duration,
         fps,
-        curve,
         needs_ffmpeg: !avfoundation,
         play_original,
     }
@@ -646,7 +616,6 @@ fn build_proxy(
     clip: &Path,
     duration: f64,
     fps: f64,
-    curve: bool,
     batch: u64,
     report: &dyn Fn(f64),
 ) -> ProxyBuild {
@@ -667,7 +636,7 @@ fn build_proxy(
         return ProxyBuild::Failed;
     }
     let partial = out.with_extension("part.mp4");
-    let filter = video_filter(fps, curve);
+    let filter = video_filter(fps);
     // allow_sw covers a busy hardware encoder (playback is often using it). Otherwise libx264.
     let hardware = ["-c:v", "h264_videotoolbox", "-allow_sw", "1", "-b:v", "20M"];
     let software = ["-c:v", "libx264", "-crf", "20"];
@@ -719,7 +688,6 @@ pub async fn clip_preview(app: tauri::AppHandle, path: String) -> Result<Preview
             clip,
             plan.duration,
             plan.fps,
-            plan.curve,
             0,
             &|progress| {
                 let _ = app.emit(
@@ -1079,7 +1047,6 @@ pub async fn prepare_proxies(
                     clip,
                     plan.duration,
                     plan.fps,
-                    plan.curve,
                     batch,
                     &|fraction| {
                         emit_progress(base + fraction / total);
@@ -1135,8 +1102,7 @@ pub async fn prepare_proxies(
 #[cfg(test)]
 mod tests {
     use super::{
-        fits_in_1080p, is_finished_proxy, needs_contrast_curve, parse_rate, trim_cache,
-        video_filter, Probe,
+        fits_in_1080p, is_finished_proxy, parse_rate, trim_cache, video_filter,
     };
     use std::fs;
 
@@ -1149,40 +1115,16 @@ mod tests {
 
     #[test]
     fn caps_high_frame_rates_and_keeps_the_scale() {
-        let plain = video_filter(59.94, false);
+        let plain = video_filter(59.94);
         assert!(!plain.contains("fps=60"));
         assert!(plain.contains("min(1280,iw)"));
         assert!(plain.contains("min(720,ih)"));
         assert!(plain.ends_with("format=yuv420p"));
         assert!(!plain.contains("curves="));
-        let fast = video_filter(119.88, true);
+        let fast = video_filter(119.88);
         assert!(fast.contains("fps=60"));
-        assert!(fast.contains("curves="));
+        assert!(!fast.contains("curves="));
         assert!(fast.ends_with("format=yuv420p"));
-    }
-
-    #[test]
-    fn ten_bit_and_log_get_the_curve() {
-        let base = Probe {
-            codec: "h264".into(),
-            pix_fmt: "yuv420p".into(),
-            width: 1920,
-            height: 1080,
-            bits: 8,
-            color_transfer: "bt709".into(),
-            duration: 1.0,
-            fps: 30.0,
-        };
-        assert!(!needs_contrast_curve(&base));
-        assert!(needs_contrast_curve(&Probe {
-            pix_fmt: "yuv422p10le".into(),
-            bits: 10,
-            ..base.clone()
-        }));
-        assert!(needs_contrast_curve(&Probe {
-            color_transfer: "arib-std-b67".into(),
-            ..base
-        }));
     }
 
     #[test]

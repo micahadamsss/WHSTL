@@ -56,9 +56,9 @@ pub fn cache_file(dir: &Path, clip: &Path, extension: &str) -> Option<PathBuf> {
 }
 
 /// Bump this when the proxy recipe changes. Older files use a different name and are ignored.
-pub const PROXY_VERSION: &str = "v2";
+pub const PROXY_VERSION: &str = "v3";
 
-/// Versioned proxy name. A v1 file (16 hex digits, GOP 30, 1080p) does not match.
+/// Versioned proxy name. v2 files include the contrast curve and are ignored.
 pub fn proxy_file(dir: &Path, clip: &Path) -> Option<PathBuf> {
     let meta = fs::metadata(clip).ok()?;
     let modified = meta
