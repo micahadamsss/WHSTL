@@ -81,7 +81,8 @@
 }
 
 .video-panel__autoplay:hover:not(.video-panel__autoplay--on) {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fill-hover);
+  border-color: var(--panel-border-bright);
 }
 
 .video-panel__switch {
@@ -309,6 +310,7 @@
 
 .transport__button:hover:not(:disabled, .transport__button--on, .transport__button--play) {
   background: var(--fill-hover);
+  border-color: var(--panel-border-bright);
   box-shadow: 0 0 14px color-mix(in srgb, var(--signal) 24%, transparent);
 }
 

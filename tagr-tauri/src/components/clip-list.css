@@ -62,6 +62,7 @@
 
 .clip-bin__view:hover:not(.clip-bin__view--on) {
   background: var(--fill-hover);
+  border-color: var(--panel-border-bright);
 }
 
 .clip-bin__view svg {
