@@ -638,70 +638,62 @@ export default function App() {
         ) : (
           <PanelGroup
             direction="horizontal"
-            autoSaveId="tagr.layout4.columns.v6"
+            autoSaveId="tagr.layout4.columns.v7"
             className="app-shell__workspace"
           >
-            <Panel defaultSize={72} minSize={46} className="layout-panel">
-              <PanelGroup direction="vertical" autoSaveId="tagr.layout4.rows.v6">
-                <Panel defaultSize={72} minSize={36} className="layout-panel">
-                  <PanelGroup direction="horizontal" autoSaveId="tagr.layout4.top.v5">
-                    <Panel defaultSize={68} minSize={36} className="layout-panel">
-                      <VideoPanel
-                        clip={selectedClip}
-                        nextClip={nextClip}
-                        previousClip={previousClip}
-                        playRef={playRef}
-                        playToken={playToken}
-                        autoplay={autoplay}
-                        onAutoplayChange={setAutoplay}
-                        muted={muted}
-                        onMutedChange={setMuted}
-                        covered={setupOpen || settingsOpen || footage.pickingFolder}
-                        setup={tagging.setup}
-                        applied={tagging.applied}
-                        onPreviousClip={visibleAt > 0 ? () => stepClip(-1) : undefined}
-                        onNextClip={
-                          visibleAt >= 0 && visibleAt < entries.length - 1
-                            ? () => stepClip(1)
-                            : undefined
-                        }
-                        footer={
-                          <TagBubbles
-                            setup={tagging.setup}
-                            tags={tagging.applied}
-                            onRemove={tagging.removeAt}
-                            renamePulse={renamePulse}
-                          />
-                        }
-                      />
-                    </Panel>
-                    <ResizeHandle axis="x" />
-                    <Panel defaultSize={32} minSize={18} className="layout-panel">
-                      <PanelGroup direction="vertical" autoSaveId="tagr.layout4.side.v5">
-                        <Panel defaultSize={42} minSize={18} className="layout-panel">
-                          <FootageSelect
-                            folderPath={footage.folderPath}
-                            loading={footage.loading}
-                            error={footage.error}
-                            onPickFolder={() => void footage.pickFolder()}
-                          />
-                        </Panel>
-                        <ResizeHandle axis="y" />
-                        <Panel defaultSize={58} minSize={18} className="layout-panel">
-                          <TaggingSetupPanel
-                            session={tagging}
-                            onEdit={() => {
-                              setSettingsOpen(false);
-                              setSetupOpen(true);
-                            }}
-                          />
-                        </Panel>
-                      </PanelGroup>
-                    </Panel>
-                  </PanelGroup>
+            <Panel defaultSize={46} minSize={28} className="layout-panel">
+              <VideoPanel
+                clip={selectedClip}
+                nextClip={nextClip}
+                previousClip={previousClip}
+                playRef={playRef}
+                playToken={playToken}
+                autoplay={autoplay}
+                onAutoplayChange={setAutoplay}
+                muted={muted}
+                onMutedChange={setMuted}
+                covered={setupOpen || settingsOpen || footage.pickingFolder}
+                setup={tagging.setup}
+                applied={tagging.applied}
+                onPreviousClip={visibleAt > 0 ? () => stepClip(-1) : undefined}
+                onNextClip={
+                  visibleAt >= 0 && visibleAt < entries.length - 1
+                    ? () => stepClip(1)
+                    : undefined
+                }
+                footer={
+                  <TagBubbles
+                    setup={tagging.setup}
+                    tags={tagging.applied}
+                    onRemove={tagging.removeAt}
+                    renamePulse={renamePulse}
+                  />
+                }
+              />
+            </Panel>
+            <ResizeHandle axis="x" />
+            <Panel defaultSize={26} minSize={16} className="layout-panel">
+              <PanelGroup direction="vertical" autoSaveId="tagr.layout4.side.v7">
+                <Panel defaultSize={22} minSize={12} className="layout-panel">
+                  <FootageSelect
+                    folderPath={footage.folderPath}
+                    loading={footage.loading}
+                    error={footage.error}
+                    onPickFolder={() => void footage.pickFolder()}
+                  />
                 </Panel>
                 <ResizeHandle axis="y" />
-                <Panel defaultSize={28} minSize={14} className="layout-panel">
+                <Panel defaultSize={34} minSize={14} className="layout-panel">
+                  <TaggingSetupPanel
+                    session={tagging}
+                    onEdit={() => {
+                      setSettingsOpen(false);
+                      setSetupOpen(true);
+                    }}
+                  />
+                </Panel>
+                <ResizeHandle axis="y" />
+                <Panel defaultSize={44} minSize={16} className="layout-panel">
                   <ClipList
                     entries={entries}
                     primaryIndex={selectedIndex}

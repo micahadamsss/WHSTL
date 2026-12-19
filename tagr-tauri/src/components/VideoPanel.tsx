@@ -70,7 +70,18 @@ function nextFrameSeq() {
   return frameSeq;
 }
 
-function picturePayload(node: HTMLElement, visible: boolean) {
+function overlapArea(
+  picture: { x: number; y: number; width: number; height: number },
+  clip: { x: number; y: number; w: number; h: number },
+) {
+  const left = Math.max(picture.x, clip.x);
+  const top = Math.max(picture.y, clip.y);
+  const right = Math.min(picture.x + picture.width, clip.x + clip.w);
+  const bottom = Math.min(picture.y + picture.height, clip.y + clip.h);
+  return Math.max(0, right - left) * Math.max(0, bottom - top);
+}
+
+function picturePayload(node: HTMLElement, visible: boolean, cover?: DOMRect | null) {
   const rect = node.getBoundingClientRect();
   // The stage is wider than the picture. Fit a 16:9 frame inside it so the
   // native window covers the picture and the panel shows around it.
@@ -81,16 +92,64 @@ function picturePayload(node: HTMLElement, visible: boolean) {
     height = rect.height;
     width = height * aspect;
   }
-  return {
+  const picture = {
     x: rect.left + (rect.width - width) / 2,
     y: rect.top + (rect.height - height) / 2,
     width,
     height,
+  };
+  let clipX = rect.left;
+  let clipY = rect.top;
+  let clipWidth = rect.width;
+  let clipHeight = rect.height;
+  if (cover) {
+    const gap = 8;
+    const overlaps =
+      cover.left < picture.x + picture.width &&
+      cover.right > picture.x &&
+      cover.top < picture.y + picture.height &&
+      cover.bottom > picture.y;
+    if (overlaps) {
+      const candidates = [
+        { x: rect.left, y: rect.top, w: rect.width, h: cover.top - gap - rect.top },
+        { x: rect.left, y: rect.top, w: cover.left - gap - rect.left, h: rect.height },
+        {
+          x: rect.left,
+          y: cover.bottom + gap,
+          w: rect.width,
+          h: rect.bottom - (cover.bottom + gap),
+        },
+        {
+          x: cover.right + gap,
+          y: rect.top,
+          w: rect.right - (cover.right + gap),
+          h: rect.height,
+        },
+      ].filter((candidate) => candidate.w > 2 && candidate.h > 2);
+      let best = candidates[0];
+      let bestArea = -1;
+      for (const candidate of candidates) {
+        const area = overlapArea(picture, candidate);
+        if (area > bestArea) {
+          bestArea = area;
+          best = candidate;
+        }
+      }
+      if (best) {
+        clipX = best.x;
+        clipY = best.y;
+        clipWidth = best.w;
+        clipHeight = best.h;
+      }
+    }
+  }
+  return {
+    ...picture,
     visible,
-    clipX: rect.left,
-    clipY: rect.top,
-    clipWidth: rect.width,
-    clipHeight: rect.height,
+    clipX,
+    clipY,
+    clipWidth,
+    clipHeight,
     generation: FRAME_GENERATION,
     seq: nextFrameSeq(),
   };
@@ -158,7 +217,7 @@ export function VideoPanel({
   const [frameReady, setFrameReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
-  const blocked = covered || dialogOpen || infoOpen;
+  const blocked = covered || dialogOpen;
   const proxyPlayback = useProxyPlayback();
   const [, setPosterTick] = useState(0);
   const poster = clip ? cachedThumbnail(clip.path) : undefined;
@@ -182,6 +241,8 @@ export function VideoPanel({
     const node = stageRef.current;
     if (!node) return;
     const visible = Boolean(clip) && !blocked && !loadError;
+    const cover = () =>
+      infoOpen ? (document.querySelector(".clip-info-popup")?.getBoundingClientRect() ?? null) : null;
     let raf = 0;
     let stopped = false;
     let followUntil = 0;
@@ -215,7 +276,7 @@ export function VideoPanel({
     const flush = () => {
       raf = 0;
       if (stopped) return;
-      const payload = picturePayload(node, visible);
+      const payload = picturePayload(node, visible, cover());
       if (frameKey(payload) !== lastSent) send(payload);
       if (performance.now() < followUntil) schedule();
     };
@@ -239,7 +300,7 @@ export function VideoPanel({
       window.removeEventListener("pointermove", follow);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [clip, frameReady, blocked, loadError]);
+  }, [clip, frameReady, blocked, loadError, infoOpen]);
 
   useEffect(() => {
     if (!isTauri()) return;

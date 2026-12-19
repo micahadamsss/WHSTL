@@ -202,7 +202,7 @@ export function ClipInfoPopup({
   if (!open) return null;
 
   return (
-    <div className="clip-info-popup" role="dialog" aria-label="Clip info">
+    <div className="clip-info-popup" role="region" aria-label="Clip info">
       <div className="clip-info-popup__head">
         <span className="section-label">Clip info</span>
         <button type="button" className="clip-info-popup__close" onClick={onClose}>

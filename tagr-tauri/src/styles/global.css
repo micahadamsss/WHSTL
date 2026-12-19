@@ -220,3 +220,24 @@ button,
     transform: none;
   }
 }
+
+[data-mode="light"] .settings-nav {
+  border-right-color: var(--panel-border);
+}
+
+[data-mode="light"] .video-panel__autoplay:hover:not(.video-panel__autoplay--on),
+[data-mode="light"] .sidebar__icon:hover {
+  background: var(--fill-hover);
+}
+
+[data-mode="light"] .video-panel__switch {
+  background: color-mix(in srgb, var(--mist) 18%, transparent);
+}
+
+[data-mode="light"] .video-panel__switch span {
+  background: var(--mist);
+}
+
+[data-mode="light"] .resize-handle::after {
+  background: color-mix(in srgb, var(--mist) 38%, transparent);
+}

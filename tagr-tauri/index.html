@@ -7,10 +7,20 @@
     <script>
       try {
         var saved = localStorage.getItem("tagr.appearance");
-        var known = ["dark", "light", "dusk", "signal", "field"];
-        var theme = known.indexOf(saved) === -1 ? "dark" : saved;
+        var savedMode = localStorage.getItem("tagr.appearanceMode");
+        var known = ["ice-purple", "ice-blue", "rose", "dusk", "field", "graphite", "dark", "light", "daylight", "signal"];
+        var theme = known.indexOf(saved) === -1 ? "ice-purple" : saved;
+        if (theme === "dark") theme = "ice-purple";
+        if (theme === "light" || theme === "daylight") theme = "rose";
+        if (theme === "signal") theme = "ice-blue";
+        var mode = savedMode === "light" || savedMode === "dark"
+          ? savedMode
+          : saved === "light" || saved === "daylight"
+            ? "light"
+            : "dark";
         document.documentElement.dataset.theme = theme;
-        document.documentElement.style.colorScheme = theme === "light" ? "light" : "dark";
+        document.documentElement.dataset.mode = mode;
+        document.documentElement.style.colorScheme = mode;
       } catch (e) {}
     </script>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
