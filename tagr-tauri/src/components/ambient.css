@@ -23,35 +23,3 @@
     ),
     var(--ambient-base);
 }
-
-.ambient__bloom {
-  position: absolute;
-  width: min(76vw, 940px);
-  height: min(62vw, 760px);
-  border-radius: 50%;
-  filter: blur(78px);
-  opacity: 1;
-}
-
-.ambient__bloom--glow {
-  left: calc(min(38vw, 470px) * -1);
-  bottom: calc(min(31vw, 380px) * -1);
-  background: radial-gradient(
-    circle,
-    var(--ambient-lift) 0%,
-    var(--glow) 34%,
-    rgb(from var(--glow) r g b / 0) 66%
-  );
-}
-
-.ambient__bloom--shade {
-  right: calc(min(38vw, 470px) * -1);
-  top: calc(min(31vw, 380px) * -1);
-  background: radial-gradient(
-    circle,
-    var(--ambient-lift) 0%,
-    var(--glow) 34%,
-    rgb(from var(--glow) r g b / 0) 62%
-  );
-  opacity: 1;
-}

@@ -7,7 +7,6 @@ function readThemePaint() {
   return {
     base: styles.getPropertyValue("--ambient-base").trim(),
     lift: styles.getPropertyValue("--ambient-lift").trim(),
-    glow: styles.getPropertyValue("--glow").trim(),
   };
 }
 
@@ -23,7 +22,7 @@ function fadeSameHue(color: string) {
   return `rgb(from ${value} r g b / 0)`;
 }
 
-/** Corner washes and blooms painted from the active theme's own lift and glow. */
+/** Corner wash painted from the active theme's own lift. */
 export function AmbientBackground() {
   const { theme } = useAppearance();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -32,18 +31,13 @@ export function AmbientBackground() {
     const root = rootRef.current;
     if (!root) return;
     applyAppearance(theme);
-    const { base, lift, glow } = readThemePaint();
-    if (!base || !lift || !glow) return;
+    const { base, lift } = readThemePaint();
+    if (!base || !lift) return;
 
     const liftFade = fadeSameHue(lift);
-    const glowFade = fadeSameHue(glow);
-
     root.style.background = base;
 
     const wash = root.querySelector<HTMLElement>(".ambient__base");
-    const glowBloom = root.querySelector<HTMLElement>(".ambient__bloom--glow");
-    const shadeBloom = root.querySelector<HTMLElement>(".ambient__bloom--shade");
-
     if (wash) {
       wash.style.background = [
         `radial-gradient(120% 85% at 0% 100%, ${lift}, ${liftFade} 62%)`,
@@ -51,19 +45,11 @@ export function AmbientBackground() {
         base,
       ].join(", ");
     }
-    if (glowBloom) {
-      glowBloom.style.background = `radial-gradient(circle, ${lift} 0%, ${glow} 34%, ${glowFade} 66%)`;
-    }
-    if (shadeBloom) {
-      shadeBloom.style.background = `radial-gradient(circle, ${lift} 0%, ${glow} 34%, ${glowFade} 62%)`;
-    }
   }, [theme]);
 
   return (
     <div className="ambient" aria-hidden ref={rootRef}>
       <div className="ambient__base" />
-      <div className="ambient__bloom ambient__bloom--glow" />
-      <div className="ambient__bloom ambient__bloom--shade" />
     </div>
   );
 }
