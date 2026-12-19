@@ -22,7 +22,6 @@
       transparent 58%
     ),
     var(--ambient-base);
-  transition: background 420ms ease;
 }
 
 .ambient__bloom {
@@ -32,7 +31,6 @@
   border-radius: 50%;
   filter: blur(78px);
   opacity: 1;
-  transition: background 420ms ease, opacity 420ms ease;
 }
 
 .ambient__bloom--glow {
