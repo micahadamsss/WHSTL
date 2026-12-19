@@ -10,7 +10,6 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { findCategory, orderedTags, type AppliedTag, type TagSetup } from "../tagging/model";
 import type { ClipFile } from "../types/clip";
 import { ClipInfoPopup } from "./ClipInfoPanel";
 import { GlassPanel } from "./GlassPanel";
@@ -45,8 +44,6 @@ type VideoPanelProps = {
   onMutedChange?: (next: boolean) => void;
   /** A dialog is over the picture, so the native player has to step aside. */
   covered?: boolean;
-  setup?: TagSetup;
-  applied?: AppliedTag[];
 };
 
 type PlayerState = {
@@ -199,8 +196,6 @@ export function VideoPanel({
   muted = false,
   onMutedChange,
   covered = false,
-  setup,
-  applied = [],
 }: VideoPanelProps) {
   const dialogOpen = useDialogOpen();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -568,36 +563,6 @@ export function VideoPanel({
           style={{ "--video-aspect": "16 / 9" } as CSSProperties}
         >
           <div ref={stageRef} className="video-panel__picture" />
-          {clip && (
-            <>
-              <div className="video-panel__caption video-panel__caption--top">
-                <span className="video-panel__caption-inner" title={clip.name}>
-                  {clip.name}
-                </span>
-              </div>
-              <div className="video-panel__caption video-panel__caption--bottom">
-                <span className="video-panel__caption-inner">
-                  {applied.length === 0 || !setup ? (
-                    <span className="video-panel__caption-empty">No tags on this clip yet</span>
-                  ) : (
-                    orderedTags(setup, applied).map((tag) => (
-                      <span
-                        key={`${tag.category}-${tag.value}-${tag.index}`}
-                        className="video-panel__caption-tag"
-                        style={
-                          {
-                            "--tag-color": findCategory(setup, tag.category)?.color ?? "var(--mist)",
-                          } as CSSProperties
-                        }
-                      >
-                        {tag.value}
-                      </span>
-                    ))
-                  )}
-                </span>
-              </div>
-            </>
-          )}
           {!clip ? (
             <p className="video-panel__idle">Select a clip from the bin.</p>
           ) : !isTauri() ? (

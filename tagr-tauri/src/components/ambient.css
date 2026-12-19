@@ -57,3 +57,26 @@
   );
   opacity: 0.72;
 }
+
+[data-mode="light"] .ambient__base {
+  background:
+    radial-gradient(
+      120% 85% at 0% 100%,
+      color-mix(in srgb, var(--glow) 22%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      95% 75% at 100% 0%,
+      color-mix(in srgb, var(--glow) 14%, transparent),
+      transparent 58%
+    ),
+    var(--ambient-base);
+}
+
+[data-mode="light"] .ambient__bloom {
+  opacity: 0.28;
+}
+
+[data-mode="light"] .ambient__bloom--shade {
+  opacity: 0.2;
+}

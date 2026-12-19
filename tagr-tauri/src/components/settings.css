@@ -52,7 +52,6 @@
   background: var(--fill-hover);
   color: var(--mist);
   box-shadow: 0 0 16px color-mix(in srgb, var(--signal) 24%, transparent);
-  transform: translateX(2px);
 }
 
 .settings-nav__item--on,
@@ -83,6 +82,10 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
 }
 
 .appearance-card:hover {

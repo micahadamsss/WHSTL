@@ -55,7 +55,9 @@
   transition:
     background 100ms ease,
     border-color 100ms ease,
-    color 100ms ease;
+    color 100ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
 }
 
 .clip-bin__view:hover:not(.clip-bin__view--on) {
@@ -415,7 +417,8 @@
   transition:
     border-color 100ms ease,
     background 100ms ease,
-    box-shadow 100ms ease;
+    box-shadow 100ms ease,
+    transform 140ms ease;
 }
 
 .clip-row:hover {

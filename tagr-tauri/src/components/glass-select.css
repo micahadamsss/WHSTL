@@ -13,7 +13,8 @@
   cursor: pointer;
   transition:
     background 100ms ease,
-    box-shadow 100ms ease;
+    box-shadow 100ms ease,
+    transform 140ms ease;
 }
 
 .glass-select__trigger.rt-SelectTrigger:hover {

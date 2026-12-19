@@ -170,6 +170,35 @@ img {
 }
 
 
+.layout4-left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.layout4-fixed {
+  flex: 0 0 auto;
+}
+
+.layout4-fixed > * {
+  height: auto;
+}
+
+.layout4-bin {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.layout4-bin > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 /* Resizable panels stretch whatever they hold to their full size. */
 .layout-panel {
   display: flex;
@@ -212,11 +241,47 @@ button,
   transform: scale(0.97);
 }
 
+.sidebar__item:hover,
+.sidebar__icon:hover,
+.settings-nav__item:hover,
+.panel-button.rt-Button:hover:not(:disabled),
+.appearance-card:hover,
+.transport__button:hover:not(:disabled),
+.video-panel__autoplay:hover,
+.video-panel__info:hover,
+.clip-bin__view:hover:not(.clip-bin__view--on),
+.tag-choice:hover:not(:disabled),
+.tagging-panel__enter:hover:not(:disabled),
+.tagging-panel__action:hover:not(:disabled),
+.tagging-panel__filename:hover,
+.glass-select__trigger.rt-SelectTrigger:hover,
+.clip-row:hover,
+.setup-tab:hover,
+.hotkey-map__key--target:hover,
+.roster-import__open:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--signal) 26%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sidebar__item:hover,
   .sidebar__icon:hover,
   .settings-nav__item:hover,
-  .panel-button.rt-Button:hover:not(:disabled) {
+  .panel-button.rt-Button:hover:not(:disabled),
+  .appearance-card:hover,
+  .transport__button:hover:not(:disabled),
+  .video-panel__autoplay:hover,
+  .video-panel__info:hover,
+  .clip-bin__view:hover:not(.clip-bin__view--on),
+  .tag-choice:hover:not(:disabled),
+  .tagging-panel__enter:hover:not(:disabled),
+  .tagging-panel__action:hover:not(:disabled),
+  .tagging-panel__filename:hover,
+  .glass-select__trigger.rt-SelectTrigger:hover,
+  .clip-row:hover,
+  .setup-tab:hover,
+  .hotkey-map__key--target:hover,
+  .roster-import__open:hover {
     transform: none;
   }
 }
@@ -240,4 +305,14 @@ button,
 
 [data-mode="light"] .resize-handle::after {
   background: color-mix(in srgb, var(--mist) 38%, transparent);
+}
+
+[data-mode="light"] .video-panel__autoplay--on {
+  color: #1b2128;
+}
+
+[data-mode="light"] .setup-category__name:hover,
+[data-mode="light"] .setup-category__name:focus {
+  border-color: var(--panel-border);
+  background: var(--fill-hover);
 }

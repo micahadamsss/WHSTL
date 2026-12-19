@@ -212,11 +212,22 @@ span.tag-choice--removable {
   font-size: 13px;
   font-weight: 600;
   cursor: text;
-  transition: border-color 100ms ease;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.tagging-panel__filename:hover {
+  border-color: var(--panel-border-bright);
+  background: color-mix(in srgb, var(--well-bg) 70%, var(--fill-hover));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--signal) 26%, transparent);
+  transform: translateY(-1px);
 }
 
 .tagging-panel__filename:focus-within {
-  border-color: rgba(255, 255, 255, 0.28);
+  border-color: var(--panel-border-bright);
 }
 
 .tagging-panel__filename--edited {
@@ -258,7 +269,8 @@ span.tag-choice--removable {
     background 120ms ease,
     border-color 120ms ease,
     color 120ms ease,
-    box-shadow 120ms ease;
+    box-shadow 120ms ease,
+    transform 140ms ease;
 }
 
 .tagging-panel__enter:hover:not(:disabled) {
@@ -364,7 +376,9 @@ span.tag-choice--removable {
   cursor: pointer;
   transition:
     background 100ms ease,
-    border-color 100ms ease;
+    border-color 100ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
 }
 
 .tag-choice:hover:not(:disabled) {
@@ -375,6 +389,24 @@ span.tag-choice--removable {
 .tag-choice--on:hover:not(:disabled) {
   background: color-mix(in srgb, var(--tag-color) 62%, #070708);
   border-color: var(--tag-color);
+}
+
+[data-mode="light"] .tag-choice {
+  background: color-mix(in srgb, var(--tag-color) 22%, white);
+  border-color: color-mix(in srgb, var(--tag-color) 42%, rgba(70, 78, 88, 0.18));
+  color: #1b2128;
+}
+
+[data-mode="light"] .tag-choice:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tag-color) 32%, white);
+  border-color: color-mix(in srgb, var(--tag-color) 58%, rgba(70, 78, 88, 0.22));
+}
+
+[data-mode="light"] .tag-choice--on,
+[data-mode="light"] .tag-choice--on:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tag-color) 38%, white);
+  border-color: var(--tag-color);
+  color: #1b2128;
 }
 
 .tag-choice--draggable,

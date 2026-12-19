@@ -8,7 +8,7 @@ export const PANEL_LAYOUTS: { id: PanelLayoutId; label: string; note: string }[]
   { id: "1", label: "Layout 1", note: "Player in the center, clip bin and filename on the right" },
   { id: "2", label: "Layout 2", note: "Player on the left, filename under the player and clip bin" },
   { id: "3", label: "Layout 3", note: "Player above the clip bin, filename on the right" },
-  { id: "4", label: "Layout 4", note: "Player in the middle, Footage Select, Tagging Setup, and clip bin on the right, filename farther right" },
+  { id: "4", label: "Layout 4", note: "Player between the left panels and the working filename" },
 ];
 
 const listeners = new Set<() => void>();

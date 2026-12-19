@@ -75,7 +75,9 @@
   transition:
     background 100ms ease,
     border-color 100ms ease,
-    color 100ms ease;
+    color 100ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
 }
 
 .video-panel__autoplay:hover:not(.video-panel__autoplay--on) {
@@ -133,72 +135,6 @@
       color-mix(in srgb, var(--ambient-base) 70%, var(--panel-surface-solid)) 100%
     );
   cursor: default;
-}
-
-.video-panel__caption {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  z-index: 2;
-  height: calc((100cqh - min(100cqh, calc(100cqw * 9 / 16))) / 2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  pointer-events: none;
-  container-type: size;
-}
-
-.video-panel__caption--top {
-  top: 0;
-}
-
-.video-panel__caption--bottom {
-  bottom: 0;
-}
-
-.video-panel__caption-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  max-width: 100%;
-  color: var(--mist);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  text-align: center;
-}
-
-.video-panel__caption--top .video-panel__caption-inner {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.video-panel__caption-empty {
-  color: var(--mist-muted);
-  font-weight: 550;
-}
-
-.video-panel__caption-tag {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 8px;
-  border-radius: 7px;
-  border: 1px solid color-mix(in srgb, var(--tag-color) 46%, transparent);
-  background: color-mix(in srgb, var(--tag-color) 22%, transparent);
-  color: var(--mist);
-  font-size: 11px;
-  font-weight: 650;
-}
-
-@container (max-height: 26px) {
-  .video-panel__caption-inner {
-    display: none;
-  }
 }
 
 /* 16 / 9 has to stay a single number. Dividing by the ratio itself collapses the height. */
@@ -366,7 +302,9 @@
   cursor: pointer;
   transition:
     background 100ms ease,
-    border-color 100ms ease;
+    border-color 100ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
 }
 
 .transport__button:hover:not(:disabled, .transport__button--on, .transport__button--play) {
