@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
-import { GlassPanel } from "./GlassPanel";
 import { formatBytes, type ClipFile } from "../types/clip";
 import { isTauri } from "../lib/tauriEnv";
 import "./clip-info.css";
@@ -34,7 +33,6 @@ type ClipInfo = {
 
 type Section = { title: string; rows: [string, string | null | undefined][] };
 
-const OPEN_KEY = "tagr.clipInfoOpen";
 const cache = new Map<string, Promise<ClipInfo>>();
 
 function loadInfo(path: string): Promise<ClipInfo> {
@@ -160,20 +158,26 @@ function sections(info: ClipInfo): Section[] {
   ];
 }
 
-export function ClipInfoPanel({
+export function ClipInfoPopup({
   clip,
-  placement = "rail",
+  open,
+  onClose,
 }: {
   clip: ClipFile | null;
-  placement?: "rail" | "bar";
+  open: boolean;
+  onClose: () => void;
 }) {
-  const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) === "true");
   const [info, setInfo] = useState<ClipInfo | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem(OPEN_KEY, String(open));
-  }, [open]);
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   useEffect(() => {
     setInfo(null);
@@ -195,76 +199,41 @@ export function ClipInfoPanel({
         .filter((section) => section.rows.length > 0)
     : [];
 
+  if (!open) return null;
+
   return (
-    <GlassPanel
-      variant="panel"
-      className={[
-        "clip-info",
-        placement === "bar" ? "clip-info--bar" : "clip-info--rail",
-        open ? "clip-info--open" : "clip-info--collapsed",
-      ].join(" ")}
-    >
-      <button
-        type="button"
-        className="clip-info__toggle"
-        aria-expanded={open}
-        aria-label={open ? "Collapse clip info" : "Show clip info"}
-        title={open ? "Collapse clip info" : "Show clip info"}
-        onClick={() => setOpen((value) => !value)}
-      >
-        {open ? (
-          <>
-            <span className="section-label">Clip info</span>
-            <span className="clip-info__chevron" aria-hidden>
-              {placement === "bar" ? "▾" : "›"}
-            </span>
-          </>
+    <div className="clip-info-popup" role="dialog" aria-label="Clip info">
+      <div className="clip-info-popup__head">
+        <span className="section-label">Clip info</span>
+        <button type="button" className="clip-info-popup__close" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <div className="clip-info__body">
+        {!clip ? (
+          <p className="clip-info__empty">Select a clip to see its details.</p>
+        ) : !isTauri() ? (
+          <p className="clip-info__empty">Clip details load in the desktop app.</p>
+        ) : failed ? (
+          <p className="clip-info__empty">Couldn’t read this clip’s details.</p>
+        ) : !info ? (
+          <p className="clip-info__empty">Reading clip…</p>
         ) : (
-          <svg
-            className="clip-info__icon"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-          >
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 11v6" />
-            <path d="M12 8h.01" />
-          </svg>
+          visible.map((section) => (
+            <section key={section.title} className="clip-info__section">
+              <h4 className="clip-info__title">{section.title}</h4>
+              <dl className="clip-info__rows">
+                {section.rows.map(([label, value]) => (
+                  <div key={label} className="clip-info__row">
+                    <dt>{label}</dt>
+                    <dd title={value ?? undefined}>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))
         )}
-      </button>
-      {open && (
-        <div className="clip-info__body">
-          {!clip ? (
-            <p className="clip-info__empty">Select a clip to see its details.</p>
-          ) : !isTauri() ? (
-            <p className="clip-info__empty">Clip details load in the desktop app.</p>
-          ) : failed ? (
-            <p className="clip-info__empty">Couldn’t read this clip’s details.</p>
-          ) : !info ? (
-            <p className="clip-info__empty">Reading clip…</p>
-          ) : (
-            visible.map((section) => (
-              <section key={section.title} className="clip-info__section">
-                <h4 className="clip-info__title">{section.title}</h4>
-                <dl className="clip-info__rows">
-                  {section.rows.map(([label, value]) => (
-                    <div key={label} className="clip-info__row">
-                      <dt>{label}</dt>
-                      <dd title={value ?? undefined}>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            ))
-          )}
-        </div>
-      )}
-    </GlassPanel>
+      </div>
+    </div>
   );
 }

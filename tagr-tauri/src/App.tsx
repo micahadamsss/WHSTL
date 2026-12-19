@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Panel, PanelGroup } from "react-resizable-panels";
 import { AmbientBackground } from "./components/AmbientBackground";
-import { ClipInfoPanel } from "./components/ClipInfoPanel";
 import { ClipList } from "./components/ClipList";
 import { FootageSelect } from "./components/FootageSelect";
 import { ResizeHandle } from "./components/ResizeHandle";
@@ -374,7 +373,6 @@ export default function App() {
                     }
                   />
                 </div>
-                <ClipInfoPanel clip={selectedClip} placement="bar" />
               </div>
             </Panel>
             <ResizeHandle axis="x" />
@@ -535,15 +533,14 @@ export default function App() {
                 </Panel>
               </PanelGroup>
             </div>
-            <ClipInfoPanel clip={selectedClip} />
           </>
         ) : layout === "3" ? (
           <PanelGroup
             direction="horizontal"
-            autoSaveId="tagr.layout3.columns.v5"
+            autoSaveId="tagr.layout3.columns.v6"
             className="app-shell__workspace"
           >
-            <Panel defaultSize={56} minSize={32} className="layout-panel">
+            <Panel defaultSize={64} minSize={36} className="layout-panel">
               <PanelGroup direction="vertical" autoSaveId="tagr.layout3.rows.v5">
                 <Panel defaultSize={16} minSize={10} className="layout-panel">
                   <div className="layout3-top">
@@ -612,7 +609,7 @@ export default function App() {
               </PanelGroup>
             </Panel>
             <ResizeHandle axis="x" />
-            <Panel defaultSize={30} minSize={18} className="layout-panel">
+            <Panel defaultSize={36} minSize={20} className="layout-panel">
               <TaggingPanel
                 setup={tagging.setup}
                 applied={tagging.applied}
@@ -637,20 +634,16 @@ export default function App() {
                 onFilenameBlur={tagging.commitTyping}
               />
             </Panel>
-            <ResizeHandle axis="x" />
-            <Panel defaultSize={14} minSize={5} maxSize={24} className="layout-panel">
-              <ClipInfoPanel clip={selectedClip} />
-            </Panel>
           </PanelGroup>
         ) : (
           <PanelGroup
             direction="horizontal"
-            autoSaveId="tagr.layout4.columns.v5"
+            autoSaveId="tagr.layout4.columns.v6"
             className="app-shell__workspace"
           >
-            <Panel defaultSize={86} minSize={50} className="layout-panel">
-              <PanelGroup direction="vertical" autoSaveId="tagr.layout4.rows.v5">
-                <Panel defaultSize={58} minSize={30} className="layout-panel">
+            <Panel defaultSize={72} minSize={46} className="layout-panel">
+              <PanelGroup direction="vertical" autoSaveId="tagr.layout4.rows.v6">
+                <Panel defaultSize={72} minSize={36} className="layout-panel">
                   <PanelGroup direction="horizontal" autoSaveId="tagr.layout4.top.v5">
                     <Panel defaultSize={68} minSize={36} className="layout-panel">
                       <VideoPanel
@@ -708,7 +701,7 @@ export default function App() {
                   </PanelGroup>
                 </Panel>
                 <ResizeHandle axis="y" />
-                <Panel defaultSize={22} minSize={12} className="layout-panel">
+                <Panel defaultSize={28} minSize={14} className="layout-panel">
                   <ClipList
                     entries={entries}
                     primaryIndex={selectedIndex}
@@ -723,37 +716,33 @@ export default function App() {
                     onSortChange={setBinSort}
                   />
                 </Panel>
-                <ResizeHandle axis="y" />
-                <Panel defaultSize={20} minSize={14} className="layout-panel">
-                  <TaggingPanel
-                    setup={tagging.setup}
-                    applied={tagging.applied}
-                    filenameStem={tagging.filenameStem}
-                    filenameExtension={tagging.filenameExtension}
-                    filenameEdited={tagging.filenameEdited}
-                    targetCount={tagging.targetCount}
-                    canTag={tagging.canTag}
-                    onFilenameChange={tagging.setFilenameStem}
-                    onFilenameReset={tagging.resetFilename}
-                    onFilenameSubmit={() => void renameAndNext()}
-                    onPick={tagging.pick}
-                    onClearCategory={tagging.clearCategory}
-                    onClearAll={tagging.clearAll}
-                    filenameRef={filenameRef}
-                    deleteArmed={deleteArmed}
-                    onDelete={() => void requestDelete()}
-                    onCancelDelete={() => setDeleteArmed(false)}
-                    onUndo={
-                      tagging.canUndo || footage.canUndoRename ? () => void undoLast() : undefined
-                    }
-                    onFilenameBlur={tagging.commitTyping}
-                  />
-                </Panel>
               </PanelGroup>
             </Panel>
             <ResizeHandle axis="x" />
-            <Panel defaultSize={14} minSize={5} maxSize={24} className="layout-panel">
-              <ClipInfoPanel clip={selectedClip} />
+            <Panel defaultSize={28} minSize={18} className="layout-panel">
+              <TaggingPanel
+                setup={tagging.setup}
+                applied={tagging.applied}
+                filenameStem={tagging.filenameStem}
+                filenameExtension={tagging.filenameExtension}
+                filenameEdited={tagging.filenameEdited}
+                targetCount={tagging.targetCount}
+                canTag={tagging.canTag}
+                onFilenameChange={tagging.setFilenameStem}
+                onFilenameReset={tagging.resetFilename}
+                onFilenameSubmit={() => void renameAndNext()}
+                onPick={tagging.pick}
+                onClearCategory={tagging.clearCategory}
+                onClearAll={tagging.clearAll}
+                filenameRef={filenameRef}
+                deleteArmed={deleteArmed}
+                onDelete={() => void requestDelete()}
+                onCancelDelete={() => setDeleteArmed(false)}
+                onUndo={
+                  tagging.canUndo || footage.canUndoRename ? () => void undoLast() : undefined
+                }
+                onFilenameBlur={tagging.commitTyping}
+              />
             </Panel>
           </PanelGroup>
         )}

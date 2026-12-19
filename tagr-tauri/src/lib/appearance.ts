@@ -20,7 +20,7 @@ export const THEMES: AppearanceTheme[] = [
     label: "Ice Purple",
     note: "Frosted violet glass",
     scheme: "dark",
-    preview: "linear-gradient(145deg, #3a2468 0%, #161226 52%, #c9b6ff 140%)",
+    preview: "linear-gradient(145deg, #c9b6ff 0%, #6d56b8 48%, #24183f 100%)",
     radixAccent: "violet",
   },
   {
@@ -28,7 +28,7 @@ export const THEMES: AppearanceTheme[] = [
     label: "Ice Blue",
     note: "Frosted blue glass",
     scheme: "dark",
-    preview: "linear-gradient(145deg, #163a58 0%, #0b1622 52%, #9fd4ff 140%)",
+    preview: "linear-gradient(145deg, #9fd4ff 0%, #3d8ec4 48%, #0d2436 100%)",
     radixAccent: "sky",
   },
   {
@@ -36,7 +36,7 @@ export const THEMES: AppearanceTheme[] = [
     label: "Daylight",
     note: "Pale glass",
     scheme: "light",
-    preview: "linear-gradient(145deg, #f7fbff 0%, #e7eef6 52%, #8eb4d8 140%)",
+    preview: "linear-gradient(145deg, #f4f8fc 0%, #d5e4f2 52%, #8eb4d8 100%)",
     radixAccent: "blue",
   },
   {
@@ -44,7 +44,7 @@ export const THEMES: AppearanceTheme[] = [
     label: "Dusk",
     note: "Warm copper",
     scheme: "dark",
-    preview: "linear-gradient(145deg, #4a241c 0%, #1a100e 52%, #f0a36a 140%)",
+    preview: "linear-gradient(145deg, #f0a36a 0%, #c46a48 48%, #3a1c14 100%)",
     radixAccent: "orange",
   },
   {
@@ -52,7 +52,7 @@ export const THEMES: AppearanceTheme[] = [
     label: "Field",
     note: "Green glass",
     scheme: "dark",
-    preview: "linear-gradient(145deg, #0e3d28 0%, #07140e 52%, #7dcea0 140%)",
+    preview: "linear-gradient(145deg, #7dcea0 0%, #1f7a4a 48%, #0c2418 100%)",
     radixAccent: "green",
   },
   {
@@ -60,7 +60,7 @@ export const THEMES: AppearanceTheme[] = [
     label: "Graphite",
     note: "Cool silver glass",
     scheme: "dark",
-    preview: "linear-gradient(145deg, #2a3038 0%, #12151a 52%, #c5ced8 140%)",
+    preview: "linear-gradient(145deg, #d5dde6 0%, #7d8794 48%, #1a1e24 100%)",
     radixAccent: "gray",
   },
 ];

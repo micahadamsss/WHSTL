@@ -12,6 +12,7 @@ import {
 } from "react";
 import { findCategory, orderedTags, type AppliedTag, type TagSetup } from "../tagging/model";
 import type { ClipFile } from "../types/clip";
+import { ClipInfoPopup } from "./ClipInfoPanel";
 import { GlassPanel } from "./GlassPanel";
 import {
   FastForwardIcon,
@@ -143,7 +144,6 @@ export function VideoPanel({
   applied = [],
 }: VideoPanelProps) {
   const dialogOpen = useDialogOpen();
-  const blocked = covered || dialogOpen;
   const stageRef = useRef<HTMLDivElement>(null);
   const scrubbing = useRef(false);
   const pendingProxy = useRef<string | null>(null);
@@ -157,6 +157,8 @@ export function VideoPanel({
   const [playing, setPlaying] = useState(false);
   const [frameReady, setFrameReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const blocked = covered || dialogOpen || infoOpen;
   const proxyPlayback = useProxyPlayback();
   const [, setPosterTick] = useState(0);
   const poster = clip ? cachedThumbnail(clip.path) : undefined;
@@ -458,6 +460,7 @@ export function VideoPanel({
 
   return (
     <GlassPanel className="video-panel">
+      <ClipInfoPopup clip={clip} open={infoOpen} onClose={() => setInfoOpen(false)} />
       <Flex direction="column" gap="3" height="100%">
         <div className="video-panel__title">
           <span className="section-label">Player</span>
@@ -642,7 +645,32 @@ export function VideoPanel({
                   <NextIcon />
                 </button>
               </div>
-              <div className="video-panel__side" />
+              <div className="video-panel__side">
+                <button
+                  type="button"
+                  className={infoOpen ? "video-panel__info video-panel__info--on" : "video-panel__info"}
+                  aria-label="Clip info"
+                  aria-expanded={infoOpen}
+                  title="Clip info"
+                  onClick={() => setInfoOpen((value) => !value)}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 11v6" />
+                    <path d="M12 8h.01" />
+                  </svg>
+                </button>
+              </div>
             </div>
             {footer}
           </>

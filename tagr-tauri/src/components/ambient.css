@@ -18,7 +18,7 @@
     ),
     radial-gradient(
       95% 75% at 100% 0%,
-      color-mix(in srgb, var(--accent) 62%, transparent),
+      color-mix(in srgb, var(--glow) 42%, transparent),
       transparent 58%
     ),
     var(--ambient-base);
@@ -46,13 +46,13 @@
   );
 }
 
-.ambient__bloom--accent {
+.ambient__bloom--shade {
   right: calc(min(38vw, 470px) * -1);
   top: calc(min(31vw, 380px) * -1);
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--accent) 55%, white) 0%,
-    var(--accent) 32%,
+    color-mix(in srgb, var(--glow) 55%, white) 0%,
+    var(--glow) 32%,
     transparent 62%
   );
   opacity: 0.72;
