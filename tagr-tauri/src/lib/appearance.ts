@@ -18,14 +18,14 @@ export const THEMES: AppearanceTheme[] = [
     id: "ice-purple",
     label: "Ice Purple",
     note: "Frosted violet glass",
-    preview: "linear-gradient(145deg, #cca2e2 0%, #a560c7 48%, #170d1c 100%)",
+    preview: "linear-gradient(145deg, #b273d3 0%, #a560c7 48%, #170d1c 100%)",
     radixAccent: "violet",
   },
   {
     id: "ice-blue",
     label: "Ice Blue",
     note: "Frosted blue glass",
-    preview: "linear-gradient(145deg, #7e9edd 0%, #3d69c2 48%, #091120 100%)",
+    preview: "linear-gradient(145deg, #5580d2 0%, #3d69c2 48%, #091120 100%)",
     radixAccent: "blue",
   },
   {
@@ -53,7 +53,7 @@ export const THEMES: AppearanceTheme[] = [
     id: "graphite",
     label: "Graphite",
     note: "Silver glass",
-    preview: "linear-gradient(145deg, #c4c4c4 0%, #858585 48%, #141414 100%)",
+    preview: "linear-gradient(145deg, #9e9e9e 0%, #858585 48%, #141414 100%)",
     radixAccent: "gray",
   },
 ];
