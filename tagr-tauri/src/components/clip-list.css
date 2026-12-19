@@ -270,15 +270,11 @@
   width: 12px;
   height: 12px;
   margin-top: -3.5px;
-  border: 1px solid color-mix(in srgb, var(--mist) 55%, transparent);
+  border: 1px solid var(--mist);
   border-radius: 50%;
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    color-mix(in srgb, var(--accent) 42%, rgba(255, 255, 255, 0.16)) 100%
-  );
+  background: color-mix(in srgb, var(--accent) 42%, var(--mist));
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.28),
+    0 0 0 1px var(--panel-surface-solid),
     0 0 10px color-mix(in srgb, var(--accent) 38%, transparent);
 }
 
@@ -292,13 +288,9 @@
 .clip-bin__size-range::-moz-range-thumb {
   width: 12px;
   height: 12px;
-  border: 1px solid color-mix(in srgb, var(--mist) 55%, transparent);
+  border: 1px solid var(--mist);
   border-radius: 50%;
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    color-mix(in srgb, var(--accent) 42%, rgba(255, 255, 255, 0.16)) 100%
-  );
+  background: color-mix(in srgb, var(--accent) 42%, var(--mist));
   box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 38%, transparent);
 }
 
@@ -537,11 +529,11 @@
 .clip-row--tile .clip-row__name {
   display: block;
   width: 100%;
-  height: calc(16px * var(--clip-scale, 1));
+  height: calc(13px * var(--clip-scale, 1));
   min-width: 0;
   overflow: hidden;
-  font-size: calc(11px * var(--clip-scale, 1));
-  line-height: calc(16px * var(--clip-scale, 1));
+  font-size: calc(9px * var(--clip-scale, 1));
+  line-height: calc(13px * var(--clip-scale, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -617,7 +609,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: calc(12px * var(--clip-scale, 1));
+  font-size: calc(10px * var(--clip-scale, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
