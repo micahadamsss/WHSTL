@@ -423,6 +423,7 @@
 
 .clip-row:hover {
   background: var(--fill-hover);
+  border-color: var(--panel-border-bright);
 }
 
 .clip-row--selected,

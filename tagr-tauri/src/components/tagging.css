@@ -41,7 +41,9 @@
 }
 
 .tag-bubbles--renamed .tag-bubbles__chip {
-  animation: tag-bubble-rename 460ms ease;
+  position: relative;
+  z-index: 2;
+  animation: tag-bubble-rename 640ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes tag-bubble-in {
@@ -72,16 +74,30 @@
 
 @keyframes tag-bubble-rename {
   0% {
-    transform: translateY(0);
-    filter: brightness(1);
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
   }
-  35% {
-    transform: translateY(-3px);
-    filter: brightness(1.45);
+  46% {
+    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(1);
+    opacity: 1;
+  }
+  64% {
+    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(1.18);
+    opacity: 1;
+  }
+  78% {
+    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(0.92);
+    opacity: 1;
   }
   100% {
-    transform: none;
-    filter: none;
+    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag-bubbles--renamed .tag-bubbles__chip {
+    animation: tag-bubble-out 180ms ease forwards;
   }
 }
 
@@ -610,7 +626,7 @@ body.chip-dragging * {
 
 .setup-tab {
   padding: 4px 14px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
   color: var(--mist-muted);
@@ -618,6 +634,10 @@ body.chip-dragging * {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.setup-tab:hover {
+  border-color: var(--panel-border-bright);
 }
 
 .setup-tab--on {

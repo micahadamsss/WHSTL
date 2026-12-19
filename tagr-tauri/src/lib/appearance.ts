@@ -21,7 +21,7 @@ export const THEMES: AppearanceTheme[] = [
     label: "Ice Purple",
     note: "Frosted violet glass",
     previewDark: "linear-gradient(145deg, #c9b6ff 0%, #6d56b8 48%, #24183f 100%)",
-    previewLight: "linear-gradient(145deg, #f4f5f7 0%, #e4e0ef 52%, #8d74d6 100%)",
+    previewLight: "linear-gradient(145deg, #c9b6ff 0%, #6d56b8 48%, #24183f 100%)",
     radixAccent: "violet",
   },
   {
@@ -29,7 +29,7 @@ export const THEMES: AppearanceTheme[] = [
     label: "Ice Blue",
     note: "Frosted blue glass",
     previewDark: "linear-gradient(145deg, #9fd4ff 0%, #3d8ec4 48%, #0d2436 100%)",
-    previewLight: "linear-gradient(145deg, #f4f5f7 0%, #dce6ee 52%, #3d8ec4 100%)",
+    previewLight: "linear-gradient(145deg, #9fd4ff 0%, #3d8ec4 48%, #0d2436 100%)",
     radixAccent: "sky",
   },
   {
@@ -37,7 +37,7 @@ export const THEMES: AppearanceTheme[] = [
     label: "Rose",
     note: "Frosted rose glass",
     previewDark: "linear-gradient(145deg, #f0b0c4 0%, #c45a78 48%, #3a1824 100%)",
-    previewLight: "linear-gradient(145deg, #f4f5f7 0%, #eadfe3 52%, #c45a78 100%)",
+    previewLight: "linear-gradient(145deg, #f0b0c4 0%, #c45a78 48%, #3a1824 100%)",
     radixAccent: "crimson",
   },
   {
@@ -45,7 +45,7 @@ export const THEMES: AppearanceTheme[] = [
     label: "Dusk",
     note: "Warm copper",
     previewDark: "linear-gradient(145deg, #f0a36a 0%, #c46a48 48%, #3a1c14 100%)",
-    previewLight: "linear-gradient(145deg, #f4f5f7 0%, #ebe2dc 52%, #c46a48 100%)",
+    previewLight: "linear-gradient(145deg, #f0a36a 0%, #c46a48 48%, #3a1c14 100%)",
     radixAccent: "orange",
   },
   {
@@ -53,7 +53,7 @@ export const THEMES: AppearanceTheme[] = [
     label: "Field",
     note: "Green glass",
     previewDark: "linear-gradient(145deg, #7dcea0 0%, #1f7a4a 48%, #0c2418 100%)",
-    previewLight: "linear-gradient(145deg, #f4f5f7 0%, #dde6e1 52%, #1f7a4a 100%)",
+    previewLight: "linear-gradient(145deg, #7dcea0 0%, #1f7a4a 48%, #0c2418 100%)",
     radixAccent: "green",
   },
   {
@@ -61,13 +61,13 @@ export const THEMES: AppearanceTheme[] = [
     label: "Graphite",
     note: "Cool silver glass",
     previewDark: "linear-gradient(145deg, #d5dde6 0%, #7d8794 48%, #1a1e24 100%)",
-    previewLight: "linear-gradient(145deg, #f4f5f7 0%, #e0e3e7 52%, #7d8794 100%)",
+    previewLight: "linear-gradient(145deg, #d5dde6 0%, #7d8794 48%, #1a1e24 100%)",
     radixAccent: "gray",
   },
 ];
 
 export const MODES: { id: ColorScheme; label: string; note: string }[] = [
-  { id: "light", label: "Light mode", note: "Frosted light grey glass" },
+  { id: "light", label: "Light mode", note: "Lighter frosted panels" },
   { id: "dark", label: "Dark mode", note: "Deep frosted glass" },
 ];
 

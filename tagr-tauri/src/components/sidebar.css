@@ -51,13 +51,14 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
   color: var(--mist-muted);
   cursor: pointer;
   transition:
     background 140ms ease,
+    border-color 140ms ease,
     color 140ms ease,
     box-shadow 140ms ease,
     transform 140ms ease;
@@ -70,6 +71,7 @@
 }
 
 .sidebar__icon:hover {
+  border-color: var(--panel-border-bright);
   box-shadow: 0 0 14px color-mix(in srgb, var(--signal) 28%, transparent);
   transform: translateY(-1px);
 }
@@ -112,6 +114,7 @@
 .sidebar__item:hover {
   background: var(--fill-hover);
   color: var(--mist);
+  border-color: var(--panel-border-bright);
   box-shadow: 0 0 16px color-mix(in srgb, var(--signal) 26%, transparent);
   transform: translateY(-1px);
 }

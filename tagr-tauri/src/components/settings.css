@@ -51,6 +51,7 @@
 .settings-nav__item:hover {
   background: var(--fill-hover);
   color: var(--mist);
+  border-color: var(--panel-border-bright);
   box-shadow: 0 0 16px color-mix(in srgb, var(--signal) 24%, transparent);
 }
 

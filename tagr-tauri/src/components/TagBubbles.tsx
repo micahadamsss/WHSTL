@@ -203,8 +203,26 @@ export function TagBubbles({ setup, tags, onRemove, renamePulse = 0 }: TagBubble
 
   useLayoutEffect(() => {
     if (renamePulse === 0) return;
+    const row = rowRef.current;
+    if (row) {
+      const rowBox = row.getBoundingClientRect();
+      const gatherX = rowBox.left + rowBox.width / 2;
+      const gatherY = rowBox.top + rowBox.height / 2;
+      for (const el of row.querySelectorAll<HTMLElement>("[data-key]")) {
+        const box = el.getBoundingClientRect();
+        el.style.setProperty("--gather-x", `${gatherX - (box.left + box.width / 2)}px`);
+        el.style.setProperty("--gather-y", `${gatherY - (box.top + box.height / 2)}px`);
+      }
+    }
     setRenamed(true);
-    const timer = window.setTimeout(() => setRenamed(false), 460);
+    const timer = window.setTimeout(() => {
+      setRenamed(false);
+      if (!row) return;
+      for (const el of row.querySelectorAll<HTMLElement>("[data-key]")) {
+        el.style.removeProperty("--gather-x");
+        el.style.removeProperty("--gather-y");
+      }
+    }, 640);
     return () => window.clearTimeout(timer);
   }, [renamePulse]);
 
