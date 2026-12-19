@@ -131,54 +131,32 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-const GUIDE: { id: string; label: string; summary: string }[] = [
-  {
-    id: "footage",
-    label: "Footage select",
-    summary: "This is where a folder of clips comes into TAGR.",
-  },
-  {
-    id: "setup",
-    label: "Tagging setup",
-    summary: "Presets, filename order, and the tag groups live here.",
-  },
-  {
-    id: "player",
-    label: "Player",
-    summary: "Watch the selected clip, scrub it, and see the tags you apply.",
-  },
-  {
-    id: "info",
-    label: "Clip info",
-    summary: "Details for the clip that is selected in the bin.",
-  },
-  {
-    id: "bin",
-    label: "Clip bin",
-    summary: "Every clip in the folder, in the order you choose.",
-  },
-  {
-    id: "filename",
-    label: "Working filename",
-    summary: "The tags for the selected clip, and the name they build.",
-  },
+const SETUP_TOPICS: { title: string; body: string }[] = [
+  { title: "Tag Groups", body: "Customize tags and tag groups" },
+  { title: "Filename Structure", body: "Order the tags to create your filename structure" },
+  { title: "Hotkeys", body: "Map tags to hotkeys for quick tagging" },
+  { title: "Presets", body: "Save your customizations as presets" },
 ];
 
 function HowTo() {
   return (
     <div className="guide">
-      <h2>Tagging Guide</h2>
-      <ol className="guide-list">
-        {GUIDE.map((item, index) => (
-          <li key={item.id} className="guide-item">
-            <div className="guide-item__head">
-              <span className="guide-item__num">{String(index + 1).padStart(2, "0")}</span>
-              <span className="guide-item__title">{item.label}</span>
+      <h2>TAGGING GUIDE</h2>
+      <section className="guide-section">
+        <h3 className="guide-title">FOOTAGE SELECT</h3>
+        <p className="guide-body">Select your footage from a folder on your computer</p>
+      </section>
+      <section className="guide-section">
+        <h3 className="guide-title">TAGGING SETUP</h3>
+        <div className="guide-topics">
+          {SETUP_TOPICS.map((topic) => (
+            <div key={topic.title} className="guide-topic">
+              <h4 className="guide-title">{topic.title}</h4>
+              <p className="guide-body">{topic.body}</p>
             </div>
-            <p className="guide-item__body">{item.summary}</p>
-          </li>
-        ))}
-      </ol>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
