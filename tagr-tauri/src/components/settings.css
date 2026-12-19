@@ -76,6 +76,12 @@
   width: 100%;
 }
 
+.appearance-grid--layouts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: min(520px, 100%);
+}
+
 .appearance-card {
   display: flex;
   flex-direction: column;
@@ -134,10 +140,13 @@
   font-size: 12px;
 }
 
-.appearance-card__note {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--mist-muted);
+.appearance-card--layout {
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-align: center;
 }
 
 .settings-dialog__body {
@@ -245,49 +254,21 @@
   font-weight: 600;
 }
 
-.guide {
+.settings-page--guide {
+  max-width: 720px;
+}
+
+.guide-entry {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  max-width: 62ch;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
 }
 
-.guide h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--mist);
-}
-
-.guide-section,
-.guide-topic,
-.guide-topics {
-  display: flex;
-  flex-direction: column;
-}
-
-.guide-section {
-  gap: 8px;
-}
-
-.guide-topics {
-  gap: 14px;
-}
-
-.guide-topic {
-  gap: 4px;
-}
-
-.guide-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--mist);
-}
-
-.guide-body {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--mist);
+.guide-media {
+  display: block;
+  width: min(520px, 100%);
+  margin-top: 4px;
+  border-radius: 12px;
 }

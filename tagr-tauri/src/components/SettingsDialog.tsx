@@ -131,32 +131,53 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-const SETUP_TOPICS: { title: string; body: string }[] = [
+type GuideEntry = {
+  title: string;
+  body?: string;
+  /** Add a GIF path here later. Leave unset until the clip is ready. */
+  gif?: string;
+};
+
+const GUIDE_FOOTAGE: GuideEntry = {
+  title: "Footage select",
+  body: "Select your footage from a folder on your computer",
+};
+
+const GUIDE_SETUP: GuideEntry = {
+  title: "Tagging setup",
+};
+
+const SETUP_TOPICS: GuideEntry[] = [
   { title: "Tag Groups", body: "Customize tags and tag groups" },
   { title: "Filename Structure", body: "Order the tags to create your filename structure" },
   { title: "Hotkeys", body: "Map tags to hotkeys for quick tagging" },
   { title: "Presets", body: "Save your customizations as presets" },
 ];
 
+function GuideMedia({ gif }: { gif?: string }) {
+  if (!gif) return null;
+  return <img className="guide-media" src={gif} alt="" />;
+}
+
+function GuideBlock({ entry }: { entry: GuideEntry }) {
+  return (
+    <section className="guide-entry">
+      <h3>{entry.title}</h3>
+      {entry.body ? <p>{entry.body}</p> : null}
+      <GuideMedia gif={entry.gif} />
+    </section>
+  );
+}
+
 function HowTo() {
   return (
-    <div className="guide">
-      <h2>TAGGING GUIDE</h2>
-      <section className="guide-section">
-        <h3 className="guide-title">FOOTAGE SELECT</h3>
-        <p className="guide-body">Select your footage from a folder on your computer</p>
-      </section>
-      <section className="guide-section">
-        <h3 className="guide-title">TAGGING SETUP</h3>
-        <div className="guide-topics">
-          {SETUP_TOPICS.map((topic) => (
-            <div key={topic.title} className="guide-topic">
-              <h4 className="guide-title">{topic.title}</h4>
-              <p className="guide-body">{topic.body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+    <div className="settings-page settings-page--guide">
+      <h2>Tagging Guide</h2>
+      <GuideBlock entry={GUIDE_FOOTAGE} />
+      <GuideBlock entry={GUIDE_SETUP} />
+      {SETUP_TOPICS.map((topic) => (
+        <GuideBlock key={topic.title} entry={topic} />
+      ))}
     </div>
   );
 }
@@ -168,7 +189,6 @@ function Appearance() {
   return (
     <div className="settings-page settings-page--appearance">
       <h2>Appearance</h2>
-      <p>Pick a color theme. Panels stay frosted glass, and the choice stays on this Mac.</p>
       <h3>Color theme</h3>
       <div className="appearance-grid appearance-grid--themes" role="listbox" aria-label="Color theme">
         {themes.map((item) => (
@@ -190,19 +210,21 @@ function Appearance() {
         ))}
       </div>
       <h3>Panel layout</h3>
-      <p>Layouts 1 and 2 are the earlier dashboards. Layouts 3 and 4 are the newer arrangements. The choice stays on this Mac.</p>
-      <div className="appearance-grid" role="listbox" aria-label="Panel layout">
+      <div className="appearance-grid appearance-grid--layouts" role="listbox" aria-label="Panel layout">
         {layouts.map((item) => (
           <button
             key={item.id}
             type="button"
             role="option"
             aria-selected={layout === item.id}
-            className={layout === item.id ? "appearance-card appearance-card--on" : "appearance-card"}
+            className={
+              layout === item.id
+                ? "appearance-card appearance-card--layout appearance-card--on"
+                : "appearance-card appearance-card--layout"
+            }
             onClick={() => setLayout(item.id as PanelLayoutId)}
           >
             <span className="appearance-card__name">{item.label}</span>
-            <span className="appearance-card__note">{item.note}</span>
           </button>
         ))}
       </div>
