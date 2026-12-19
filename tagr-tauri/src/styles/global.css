@@ -39,6 +39,8 @@ img {
 .radix-themes {
   --default-font-family: var(--font-ui);
   --heading-font-family: var(--font-ui);
+  background: transparent;
+  background-color: transparent;
 }
 
 .app-shell {

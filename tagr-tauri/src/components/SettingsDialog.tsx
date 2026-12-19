@@ -188,23 +188,25 @@ function Appearance() {
   const { layout, layouts, setLayout } = usePanelLayout();
 
   return (
-    <div className="settings-page">
+    <div className="settings-page settings-page--appearance">
       <h2>Appearance</h2>
       <p>Pick a color theme. Panels stay frosted glass, and the choice stays on this Mac.</p>
       <h3>Color theme</h3>
-      <div className="appearance-grid" role="listbox" aria-label="Color theme">
+      <div className="appearance-grid appearance-grid--themes" role="listbox" aria-label="Color theme">
         {themes.map((item) => (
           <button
             key={item.id}
             type="button"
             role="option"
             aria-selected={theme === item.id}
-            className={theme === item.id ? "appearance-card appearance-card--on" : "appearance-card"}
+            className={
+              theme === item.id
+                ? "appearance-card appearance-card--theme appearance-card--on"
+                : "appearance-card appearance-card--theme"
+            }
             onClick={() => setTheme(item.id as ThemeId)}
           >
-            <span className="appearance-card__swatch" style={{ background: item.preview }} />
             <span className="appearance-card__name">{item.label}</span>
-            <span className="appearance-card__note">{item.note}</span>
           </button>
         ))}
       </div>

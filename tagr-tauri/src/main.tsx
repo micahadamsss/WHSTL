@@ -9,7 +9,13 @@ import "./styles/global.css";
 function Root() {
   const { scheme, radixAccent } = useAppearance();
   return (
-    <Theme appearance={scheme} accentColor={radixAccent} grayColor="slate" radius="large">
+    <Theme
+      appearance={scheme}
+      accentColor={radixAccent}
+      grayColor="gray"
+      radius="large"
+      hasBackground={false}
+    >
       <App />
     </Theme>
   );
