@@ -4,6 +4,7 @@
   position: relative;
   width: 100%;
   min-height: 28px;
+  overflow: visible;
 }
 
 .tag-bubbles {
@@ -41,7 +42,7 @@
   position: absolute;
   z-index: 1;
   margin: 0;
-  animation: tag-bubble-out 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: tag-bubble-out 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   pointer-events: none;
 }
 
@@ -52,9 +53,7 @@
 .tag-bubbles--renamed .tag-bubbles__chip {
   position: relative;
   z-index: 2;
-  transition:
-    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms ease;
+  animation: tag-bubble-rename 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .tag-bubbles--cleared {
@@ -78,8 +77,24 @@
 }
 
 @keyframes tag-bubble-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
   to {
     opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+}
+
+@keyframes tag-bubble-rename {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.92);
   }
 }
 
@@ -93,8 +108,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tag-bubbles__chip--out,
   .tag-bubbles--renamed .tag-bubbles__chip {
-    transition: opacity 160ms ease;
+    animation: tag-bubble-fade 160ms ease forwards;
+  }
+}
+
+@keyframes tag-bubble-fade {
+  to {
+    opacity: 0;
   }
 }
 

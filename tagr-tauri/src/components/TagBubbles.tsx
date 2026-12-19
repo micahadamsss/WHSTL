@@ -22,11 +22,11 @@ type Ghost = Row & { left: number; top: number };
 
 const MOVE = "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
 
-/** Rename gathers the chips, then the clip advances. */
+/** Rename lifts the chips away, then the clip advances. */
 export const PLAY_RENAME_COLLECT = true;
-export const RENAME_COLLECT_MS = 560;
-const GATHER_MS = 320;
-const FADE_MS = 180;
+export const RENAME_COLLECT_MS = 200;
+const RENAME_MS = 180;
+const REMOVE_MS = 180;
 
 function keyed(setup: TagSetup, tags: AppliedTag[]): Row[] {
   const seen = new Map<string, number>();
@@ -203,7 +203,7 @@ export function TagBubbles({
     start.forEach((run) => run());
     heldBoxes.current = new Map();
     boxes.current = layout;
-    const timer = window.setTimeout(() => setGhosts([]), 240);
+    const timer = window.setTimeout(() => setGhosts([]), REMOVE_MS);
     return () => window.clearTimeout(timer);
   }, [ghosts]);
 
@@ -255,52 +255,17 @@ export function TagBubbles({
     }
 
     for (const el of chips) {
-      el.style.transition = "none";
-      el.style.transform = "translate3d(0, 0, 0) scale(1)";
-      el.style.opacity = "1";
+      el.style.transition = "";
+      el.style.transform = "";
+      el.style.opacity = "";
     }
-    void row.offsetWidth;
-
-    const boxes = chips.map((el) => el.getBoundingClientRect());
-    const gatherX = (Math.min(...boxes.map((box) => box.left)) + Math.max(...boxes.map((box) => box.right))) / 2;
-    const gatherY = (Math.min(...boxes.map((box) => box.top)) + Math.max(...boxes.map((box) => box.bottom))) / 2;
-    const moves = chips.map((el, index) => {
-      const box = boxes[index];
-      return {
-        el,
-        x: gatherX - (box.left + box.width / 2),
-        y: gatherY - (box.top + box.height / 2),
-      };
-    });
-
-    for (const move of moves) {
-      move.el.style.transition = reduce
-        ? "opacity 160ms ease"
-        : `transform ${GATHER_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-      move.el.style.transform = reduce
-        ? "translate3d(0, 0, 0) scale(1)"
-        : `translate3d(${move.x}px, ${move.y}px, 0) scale(1)`;
-    }
-
-    const fade = window.setTimeout(() => {
-      for (const move of moves) {
-        move.el.style.transition = reduce
-          ? "opacity 160ms ease"
-          : `transform ${FADE_MS}ms ease, opacity ${FADE_MS}ms ease`;
-        move.el.style.transform = reduce
-          ? "translate3d(0, 0, 0) scale(1)"
-          : `translate3d(${move.x}px, ${move.y}px, 0) scale(0.4)`;
-        move.el.style.opacity = "0";
-      }
-    }, reduce ? 0 : GATHER_MS);
 
     const done = window.setTimeout(() => {
       setRenamed(false);
       setCleared(true);
-    }, reduce ? 180 : GATHER_MS + FADE_MS);
+    }, reduce ? 160 : RENAME_MS);
 
     return () => {
-      window.clearTimeout(fade);
       window.clearTimeout(done);
     };
   }, [renamed, renamePulse]);
