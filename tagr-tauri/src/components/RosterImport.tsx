@@ -111,7 +111,7 @@ export function RosterImport({ existing, onImport }: RosterImportProps) {
         <input
           className="setup-input"
           value={url}
-          placeholder="https://…/sports/mens-basketball/roster"
+          placeholder="https://…/roster"
           aria-label="Roster page link"
           autoFocus
           onChange={(event) => setUrl(event.target.value)}
@@ -201,7 +201,9 @@ export function RosterImport({ existing, onImport }: RosterImportProps) {
                     )
                   }
                 />
-                <span className="roster-import__name">{row.name}</span>
+                <span className="roster-import__name">
+                  {row.position ? `${row.name} · ${row.position}` : row.name}
+                </span>
               </label>
             ))}
           </div>
