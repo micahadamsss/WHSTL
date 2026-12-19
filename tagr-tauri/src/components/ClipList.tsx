@@ -8,9 +8,10 @@ import { GlassPanel } from "./GlassPanel";
 import "./clip-list.css";
 
 const PREVIEW_KEY = "tagr.binPreview";
+const NAME_SIZE_KEY = "tagr.binNameSize";
 
-function storedPreview(): number {
-  const saved = Number(localStorage.getItem(PREVIEW_KEY));
+function storedScale(key: string): number {
+  const saved = Number(localStorage.getItem(key));
   return Number.isFinite(saved) && saved >= 0.7 && saved <= 2 ? saved : 1;
 }
 
@@ -43,20 +44,28 @@ export function ClipList({
 }: ClipListProps) {
   const selected = new Set(selectedIndices);
   const count = entries.length;
-  const [preview, setPreview] = useState(storedPreview);
+  const [preview, setPreview] = useState(() => storedScale(PREVIEW_KEY));
+  const [nameSize, setNameSize] = useState(() => storedScale(NAME_SIZE_KEY));
   const [sortMenu, setSortMenu] = useState(false);
+  const [viewMenu, setViewMenu] = useState(false);
   const sortMenuRef = useRef<HTMLDivElement>(null);
+  const viewMenuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     localStorage.setItem(PREVIEW_KEY, String(preview));
   }, [preview]);
   useEffect(() => {
-    if (!sortMenu) return;
+    localStorage.setItem(NAME_SIZE_KEY, String(nameSize));
+  }, [nameSize]);
+  useEffect(() => {
+    if (!sortMenu && !viewMenu) return;
     const onPointer = (event: PointerEvent) => {
-      if (!sortMenuRef.current?.contains(event.target as Node)) setSortMenu(false);
+      const target = event.target as Node;
+      if (!sortMenuRef.current?.contains(target)) setSortMenu(false);
+      if (!viewMenuRef.current?.contains(target)) setViewMenu(false);
     };
     window.addEventListener("pointerdown", onPointer);
     return () => window.removeEventListener("pointerdown", onPointer);
-  }, [sortMenu]);
+  }, [sortMenu, viewMenu]);
   const countLabel =
     count === 0
       ? "No clips"
@@ -69,7 +78,14 @@ export function ClipList({
   return (
     <GlassPanel
       className="clip-list-shell"
-      style={{ flex: 1, minHeight: 0, "--clip-scale": preview } as CSSProperties}
+      style={
+        {
+          flex: 1,
+          minHeight: 0,
+          "--clip-scale": preview,
+          "--clip-name-scale": nameSize,
+        } as CSSProperties
+      }
     >
       <div className="clip-list__header">
         <div className="clip-list__title">
@@ -95,57 +111,73 @@ export function ClipList({
                 onChange={(event) => setPreview(Number(event.target.value))}
               />
             </div>
-            <div className="clip-bin__views" role="group" aria-label="Clip bin view">
+            <div className="clip-bin__size">
+              <input
+                className="clip-bin__size-range"
+                type="range"
+                min={0.7}
+                max={2}
+                step={0.05}
+                value={nameSize}
+                aria-label="Name size"
+                title="Name size"
+                style={{ "--fill": `${((nameSize - 0.7) / 1.3) * 100}%` } as CSSProperties}
+                onChange={(event) => setNameSize(Number(event.target.value))}
+              />
+            </div>
+            <div className="clip-bin__view-menu" ref={viewMenuRef}>
               <button
                 type="button"
-                className={view === "list" ? "clip-bin__view clip-bin__view--on" : "clip-bin__view"}
-                aria-pressed={view === "list"}
-                aria-label="List"
-                onClick={() => onViewChange("list")}
+                className="clip-bin__view clip-bin__view--on"
+                aria-label={view === "gallery" ? "Gallery view" : "List view"}
+                aria-expanded={viewMenu}
+                aria-haspopup="menu"
+                onClick={() => setViewMenu((open) => !open)}
               >
-                <ListIcon />
+                {view === "gallery" ? <GalleryIcon /> : <ListIcon />}
               </button>
-              <button
-                type="button"
-                className={view === "gallery" ? "clip-bin__view clip-bin__view--on" : "clip-bin__view"}
-                aria-pressed={view === "gallery"}
-                aria-label="Gallery"
-                onClick={() => onViewChange("gallery")}
-              >
-                <GalleryIcon />
-              </button>
+              {viewMenu && (
+                <div className="clip-bin__sort-menu clip-bin__view-options" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={
+                      view === "list"
+                        ? "clip-bin__sort-menu-item clip-bin__view-option clip-bin__sort-menu-item--on"
+                        : "clip-bin__sort-menu-item clip-bin__view-option"
+                    }
+                    onClick={() => {
+                      onViewChange("list");
+                      setViewMenu(false);
+                    }}
+                  >
+                    <ListIcon />
+                    List
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={
+                      view === "gallery"
+                        ? "clip-bin__sort-menu-item clip-bin__view-option clip-bin__sort-menu-item--on"
+                        : "clip-bin__sort-menu-item clip-bin__view-option"
+                    }
+                    onClick={() => {
+                      onViewChange("gallery");
+                      setViewMenu(false);
+                    }}
+                  >
+                    <GalleryIcon />
+                    Gallery
+                  </button>
+                </div>
+              )}
             </div>
             <div className="clip-bin__sort" ref={sortMenuRef}>
-              <div className="clip-bin__sort-pill" role="group" aria-label="Organize clips">
-                <button
-                  type="button"
-                  className={
-                    sort === "created"
-                      ? "clip-bin__sort-choice clip-bin__sort-choice--on"
-                      : "clip-bin__sort-choice"
-                  }
-                  aria-pressed={sort === "created"}
-                  onClick={() => onSortChange("created")}
-                >
-                  Date
-                </button>
-                <button
-                  type="button"
-                  className={
-                    sort === "name"
-                      ? "clip-bin__sort-choice clip-bin__sort-choice--on"
-                      : "clip-bin__sort-choice"
-                  }
-                  aria-pressed={sort === "name"}
-                  onClick={() => onSortChange("name")}
-                >
-                  Name
-                </button>
-              </div>
               <button
                 type="button"
                 className="clip-bin__sort-more"
-                aria-label="More organize options"
+                aria-label="Organize clips"
                 aria-expanded={sortMenu}
                 onClick={() => setSortMenu((open) => !open)}
               >
@@ -158,6 +190,8 @@ export function ClipList({
                   {(
                     [
                       ["none", "None"],
+                      ["created", "Date"],
+                      ["name", "Name"],
                       ["tags", "Tags"],
                     ] as const
                   ).map(([value, label]) => (

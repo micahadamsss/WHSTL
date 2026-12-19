@@ -22,6 +22,9 @@ type Ghost = Row & { left: number; top: number };
 
 const MOVE = "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
 
+/** Flip to true to restore the rename gather. The motion code stays below. */
+export const PLAY_RENAME_COLLECT = false;
+
 function keyed(setup: TagSetup, tags: AppliedTag[]): Row[] {
   const seen = new Map<string, number>();
   return orderedTags(setup, tags).map((tag) => {
@@ -222,7 +225,7 @@ export function TagBubbles({
   });
 
   useLayoutEffect(() => {
-    if (renamePulse === 0) return;
+    if (!PLAY_RENAME_COLLECT || renamePulse === 0) return;
     skipRenameMotion.current = true;
     setCleared(false);
     setGhosts([]);
@@ -232,7 +235,7 @@ export function TagBubbles({
   }, [renamePulse]);
 
   useLayoutEffect(() => {
-    if (!renamed) return;
+    if (!PLAY_RENAME_COLLECT || !renamed) return;
     const row = rowRef.current;
     if (!row) return;
     const chips = [...row.querySelectorAll<HTMLElement>("[data-key]")];

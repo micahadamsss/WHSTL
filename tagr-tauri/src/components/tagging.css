@@ -303,10 +303,11 @@ span.tag-choice--removable {
 
 .tagging-panel__filename {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
   margin: 0;
-  padding: 0 6px 0 10px;
+  padding: 0 6px 8px 10px;
   border-radius: 10px;
   background: var(--well-bg);
   border: 1px solid var(--well-border);
@@ -335,6 +336,13 @@ span.tag-choice--removable {
   border-color: rgba(245, 198, 93, 0.45);
 }
 
+.tagging-panel__filename-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .tagging-panel__filename-input {
   flex: 1;
   min-width: 0;
@@ -353,15 +361,16 @@ span.tag-choice--removable {
 }
 
 .tagging-panel__enter {
+  align-self: center;
   flex: 0 0 auto;
-  height: 26px;
-  padding: 0 10px;
+  height: 20px;
+  padding: 0 8px;
   border: 1px solid color-mix(in srgb, var(--accent) 58%, transparent);
   border-radius: 7px;
   background: color-mix(in srgb, var(--accent) 20%, transparent);
   color: var(--accent);
   font: inherit;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -556,11 +565,12 @@ body.chip-dragging * {
 }
 
 .tagging-panel__action {
-  height: 28px;
-  padding: 0 12px;
+  height: 24px;
+  padding: 0 10px;
   border-color: color-mix(in srgb, var(--mist) 34%, transparent);
   background: color-mix(in srgb, var(--mist) 14%, transparent);
   color: var(--mist);
+  font-size: 12px;
   font-weight: 650;
 }
 
