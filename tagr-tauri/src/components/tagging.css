@@ -167,6 +167,55 @@ span.tag-choice--removable {
   vertical-align: 1px;
 }
 
+.tag-category__color {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.tag-category__dot--pick {
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: 0 8px 0 0;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--tag-color) 70%, white);
+  cursor: pointer;
+}
+
+.tag-category__dot--pick:hover,
+.tag-category__dot--pick[aria-expanded="true"] {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--tag-color) 45%, transparent),
+    0 0 10px color-mix(in srgb, var(--tag-color) 60%, transparent);
+}
+
+.tag-color-picker {
+  position: fixed;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, 18px);
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border-bright);
+  background: var(--dialog-bg);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.tag-color-picker__swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tag-color-picker__swatch--on,
+.tag-color-picker__swatch:hover {
+  box-shadow: 0 0 0 2px var(--mist);
+}
+
 /* ---- Tagging dashboard ---- */
 
 .tagging-panel__head {
@@ -812,6 +861,7 @@ body.chip-dragging * {
   display: flex;
   align-items: center;
   min-height: 22px;
+  position: relative;
 }
 
 .setup-category__name {

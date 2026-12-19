@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { formatBytes, type ClipFile } from "../types/clip";
 import { isTauri } from "../lib/tauriEnv";
 import "./clip-info.css";
@@ -158,26 +159,72 @@ function sections(info: ClipInfo): Section[] {
   ];
 }
 
+function placePopup(): CSSProperties {
+  const margin = 12;
+  const width = 300;
+  const height = Math.min(680, window.innerHeight - margin * 2);
+  const panel = document.querySelector(".video-panel")?.getBoundingClientRect();
+  let left = (panel?.right ?? window.innerWidth - width - margin) + 8;
+  if (left + width > window.innerWidth - margin) {
+    left = (panel?.left ?? margin) - width - 8;
+  }
+  if (left < margin) left = Math.max(margin, window.innerWidth - width - margin);
+  const top = Math.max(
+    margin,
+    Math.min(panel?.top ?? margin, window.innerHeight - height - margin),
+  );
+  return { top, left, width, height };
+}
+
 export function ClipInfoPopup({
   clip,
   open,
   onClose,
+  ignoreRef,
 }: {
   clip: ClipFile | null;
   open: boolean;
   onClose: () => void;
+  ignoreRef: RefObject<HTMLElement | null>;
 }) {
   const [info, setInfo] = useState<ClipInfo | null>(null);
   const [failed, setFailed] = useState(false);
+  const [style, setStyle] = useState<CSSProperties>({});
+  const popupRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => setStyle(placePopup());
+    place();
+    window.addEventListener("resize", place);
+    const panel = document.querySelector(".video-panel");
+    const observer = panel ? new ResizeObserver(place) : null;
+    if (panel && observer) observer.observe(panel);
+    return () => {
+      window.removeEventListener("resize", place);
+      observer?.disconnect();
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (popupRef.current?.contains(target)) return;
+      if (ignoreRef.current?.contains(target)) return;
+      onClose();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    const timer = window.setTimeout(() => window.addEventListener("pointerdown", onPointer), 0);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open, onClose, ignoreRef]);
 
   useEffect(() => {
     setInfo(null);
@@ -201,8 +248,8 @@ export function ClipInfoPopup({
 
   if (!open) return null;
 
-  return (
-    <div className="clip-info-popup" role="region" aria-label="Clip info">
+  return createPortal(
+    <div ref={popupRef} className="clip-info-popup" role="region" aria-label="Clip info" style={style}>
       <div className="clip-info-popup__head">
         <span className="section-label">Clip info</span>
         <button type="button" className="clip-info-popup__close" onClick={onClose}>
@@ -234,6 +281,7 @@ export function ClipInfoPopup({
           ))
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

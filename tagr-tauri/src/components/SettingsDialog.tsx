@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@radix-ui/themes";
-import { useAppearance, type ColorScheme, type ThemeId } from "../lib/appearance";
+import { useAppearance, type ThemeId } from "../lib/appearance";
 import { usePanelLayout, type PanelLayoutId } from "../lib/panelLayout";
 import "./settings.css";
 
@@ -184,29 +184,13 @@ function HowTo() {
 }
 
 function Appearance() {
-  const { theme, mode, themes, modes, setTheme, setMode } = useAppearance();
+  const { theme, themes, setTheme } = useAppearance();
   const { layout, layouts, setLayout } = usePanelLayout();
 
   return (
     <div className="settings-page">
       <h2>Appearance</h2>
-      <p>Pick a color theme and a light or dark mode. Panels stay frosted glass, and the choice stays on this Mac.</p>
-      <h3>Mode</h3>
-      <div className="appearance-grid" role="listbox" aria-label="Light or dark mode">
-        {modes.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="option"
-            aria-selected={mode === item.id}
-            className={mode === item.id ? "appearance-card appearance-card--on" : "appearance-card"}
-            onClick={() => setMode(item.id as ColorScheme)}
-          >
-            <span className="appearance-card__name">{item.label}</span>
-            <span className="appearance-card__note">{item.note}</span>
-          </button>
-        ))}
-      </div>
+      <p>Pick a color theme. Panels stay frosted glass, and the choice stays on this Mac.</p>
       <h3>Color theme</h3>
       <div className="appearance-grid" role="listbox" aria-label="Color theme">
         {themes.map((item) => (
@@ -218,10 +202,7 @@ function Appearance() {
             className={theme === item.id ? "appearance-card appearance-card--on" : "appearance-card"}
             onClick={() => setTheme(item.id as ThemeId)}
           >
-            <span
-              className="appearance-card__swatch"
-              style={{ background: mode === "light" ? item.previewLight : item.previewDark }}
-            />
+            <span className="appearance-card__swatch" style={{ background: item.preview }} />
             <span className="appearance-card__name">{item.label}</span>
             <span className="appearance-card__note">{item.note}</span>
           </button>

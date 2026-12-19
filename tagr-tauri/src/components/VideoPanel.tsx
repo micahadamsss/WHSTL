@@ -212,6 +212,7 @@ export function VideoPanel({
   const [frameReady, setFrameReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const infoButtonRef = useRef<HTMLButtonElement>(null);
   const blocked = covered || dialogOpen;
   const proxyPlayback = useProxyPlayback();
   const [, setPosterTick] = useState(0);
@@ -236,8 +237,6 @@ export function VideoPanel({
     const node = stageRef.current;
     if (!node) return;
     const visible = Boolean(clip) && !blocked && !loadError;
-    const cover = () =>
-      infoOpen ? (document.querySelector(".clip-info-popup")?.getBoundingClientRect() ?? null) : null;
     let raf = 0;
     let stopped = false;
     let followUntil = 0;
@@ -271,7 +270,7 @@ export function VideoPanel({
     const flush = () => {
       raf = 0;
       if (stopped) return;
-      const payload = picturePayload(node, visible, cover());
+      const payload = picturePayload(node, visible);
       if (frameKey(payload) !== lastSent) send(payload);
       if (performance.now() < followUntil) schedule();
     };
@@ -295,7 +294,7 @@ export function VideoPanel({
       window.removeEventListener("pointermove", follow);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [clip, frameReady, blocked, loadError, infoOpen]);
+  }, [clip, frameReady, blocked, loadError]);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -516,7 +515,12 @@ export function VideoPanel({
 
   return (
     <GlassPanel className="video-panel">
-      <ClipInfoPopup clip={clip} open={infoOpen} onClose={() => setInfoOpen(false)} />
+      <ClipInfoPopup
+        clip={clip}
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
+        ignoreRef={infoButtonRef}
+      />
       <Flex direction="column" gap="3" height="100%">
         <div className="video-panel__title">
           <span className="section-label">Player</span>
@@ -673,6 +677,7 @@ export function VideoPanel({
               </div>
               <div className="video-panel__side">
                 <button
+                  ref={infoButtonRef}
                   type="button"
                   className={infoOpen ? "video-panel__info video-panel__info--on" : "video-panel__info"}
                   aria-label="Clip info"

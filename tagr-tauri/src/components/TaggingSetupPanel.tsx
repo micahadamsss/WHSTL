@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { Button, Flex, Switch } from "@radix-ui/themes";
 import { DragChips } from "./DragChips";
 import { FilenameExample, FilenameOrder } from "./FilenameOrder";
@@ -12,6 +13,7 @@ import {
   addCategory,
   BRACKET_CLOSE,
   BRACKET_OPEN,
+  CATEGORY_PALETTE,
   hasGameTag,
   removeCategory,
   setGameTagEnabled,
@@ -370,7 +372,43 @@ function CategoryEditor({
   onRemove: () => void;
 }) {
   const [draft, setDraft] = useState("");
+  const [pickingColor, setPickingColor] = useState(false);
+  const [pickerStyle, setPickerStyle] = useState<CSSProperties>({});
+  const colorRef = useRef<HTMLDivElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
   const { values } = category;
+
+  useLayoutEffect(() => {
+    if (!pickingColor) return;
+    const place = () => {
+      const box = colorRef.current?.getBoundingClientRect();
+      if (!box) return;
+      setPickerStyle({ top: box.bottom + 6, left: box.left });
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [pickingColor]);
+
+  useEffect(() => {
+    if (!pickingColor) return;
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (colorRef.current?.contains(target) || pickerRef.current?.contains(target)) return;
+      setPickingColor(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopImmediatePropagation();
+      setPickingColor(false);
+    };
+    window.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [pickingColor]);
 
   return (
     <GlassPanel
@@ -378,7 +416,47 @@ function CategoryEditor({
       style={{ "--tag-color": category.color } as CSSProperties}
     >
       <div className="setup-category__head">
-        <span className="tag-category__dot" aria-hidden />
+        <div className="tag-category__color" ref={colorRef}>
+          <button
+            type="button"
+            className="tag-category__dot tag-category__dot--pick"
+            aria-label={`${category.label} color`}
+            aria-expanded={pickingColor}
+            aria-haspopup="listbox"
+            onClick={() => setPickingColor((open) => !open)}
+          />
+          {pickingColor &&
+            createPortal(
+              <div
+                ref={pickerRef}
+                className="tag-color-picker"
+                role="listbox"
+                aria-label={`${category.label} colors`}
+                style={pickerStyle}
+              >
+                {CATEGORY_PALETTE.map((color) => (
+                  <button
+                    key={color}
+                    type="button"
+                    role="option"
+                    aria-selected={category.color === color}
+                    aria-label={color}
+                    className={
+                      category.color === color
+                        ? "tag-color-picker__swatch tag-color-picker__swatch--on"
+                        : "tag-color-picker__swatch"
+                    }
+                    style={{ background: color }}
+                    onClick={() => {
+                      onChange({ color });
+                      setPickingColor(false);
+                    }}
+                  />
+                ))}
+              </div>,
+              document.body,
+            )}
+        </div>
         {category.custom ? (
           <input
             className="setup-category__name"
