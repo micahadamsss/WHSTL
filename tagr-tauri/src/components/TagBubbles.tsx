@@ -22,8 +22,8 @@ type Ghost = Row & { left: number; top: number };
 
 const MOVE = "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
 
-/** Flip to true to restore the rename gather. The motion code stays below. */
-export const PLAY_RENAME_COLLECT = false;
+/** Rename gathers the chips, then the clip advances. */
+export const PLAY_RENAME_COLLECT = true;
 
 function keyed(setup: TagSetup, tags: AppliedTag[]): Row[] {
   const seen = new Map<string, number>();

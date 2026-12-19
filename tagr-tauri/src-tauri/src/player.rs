@@ -11,7 +11,7 @@ use std::sync::mpsc;
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool};
-use objc2::{define_class, msg_send, AnyThread, MainThreadMarker, MainThreadOnly};
+use objc2::{class, define_class, msg_send, sel, AnyThread, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSAutoresizingMaskOptions, NSBackingStoreType, NSColor, NSCursor, NSEvent, NSTrackingArea,
     NSTrackingAreaOptions, NSView, NSWindow, NSWindowOrderingMode, NSWindowStyleMask,
@@ -22,7 +22,7 @@ use objc2_av_foundation::{
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_core_media::CMTime;
-use objc2_foundation::{NSString, NSURL};
+use objc2_foundation::{NSNotification, NSObject, NSString, NSURL};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, WebviewWindow};
@@ -44,6 +44,27 @@ define_class!(
         #[unsafe(method(canBecomeMainWindow))]
         fn can_become_main(&self) -> bool {
             false
+        }
+    }
+);
+
+define_class!(
+    #[unsafe(super(NSObject))]
+    #[thread_kind = MainThreadOnly]
+    struct FrameFollower;
+
+    impl FrameFollower {
+        #[unsafe(method(parentWindowChanged:))]
+        fn parent_window_changed(&self, _note: &NSNotification) {
+            begin_parent_follow();
+        }
+
+        #[unsafe(method(followTick:))]
+        fn follow_tick(&self, _timer: &AnyObject) {
+            follow_parent_window();
+            if parent_follow_expired() {
+                stop_parent_follow();
+            }
         }
     }
 );
@@ -185,6 +206,23 @@ thread_local! {
     /// Page generation and frame number. A reload starts a new generation.
     static FRAME_GENERATION: Cell<u64> = const { Cell::new(0) };
     static FRAME_SEQ: Cell<u64> = const { Cell::new(0) };
+    /// Last page rect from the webview. Reapplied while the parent window animates.
+    static LAST_FRAME: Cell<Option<PageFrame>> = const { Cell::new(None) };
+    static PARENT_FRAME: Cell<Option<(f64, f64, f64, f64)>> = const { Cell::new(None) };
+    static FOLLOW_UNTIL: Cell<f64> = const { Cell::new(0.0) };
+}
+
+#[derive(Clone, Copy)]
+struct PageFrame {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    visible: bool,
+    clip_x: f64,
+    clip_y: f64,
+    clip_width: f64,
+    clip_height: f64,
 }
 
 fn frame_is_stale(generation: Option<u64>, seq: Option<u64>) -> bool {
@@ -508,6 +546,7 @@ fn ensure(window: &WebviewWindow) -> Result<(), String> {
         unsafe {
             parent.addChildWindow_ordered(&overlay, NSWindowOrderingMode::Above);
         }
+        watch_parent_window(&parent);
     }
     attach_host(webview);
     let view = Retained::into_super(view);
@@ -538,6 +577,8 @@ struct Host {
 
 thread_local! {
     static HOST: RefCell<Option<Host>> = const { RefCell::new(None) };
+    static FOLLOWER: RefCell<Option<Retained<FrameFollower>>> = const { RefCell::new(None) };
+    static FOLLOW_TIMER: RefCell<Option<Retained<AnyObject>>> = const { RefCell::new(None) };
 }
 
 fn attach_host(webview: &NSView) {
@@ -546,6 +587,122 @@ fn attach_host(webview: &NSView) {
             webview: webview as *const NSView,
         });
     });
+}
+
+fn watch_parent_window(parent: &NSWindow) {
+    if FOLLOWER.with(|slot| slot.borrow().is_some()) {
+        return;
+    }
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let follower: Retained<FrameFollower> = unsafe { msg_send![FrameFollower::alloc(mtm), init] };
+    let center: Retained<AnyObject> = unsafe { msg_send![class!(NSNotificationCenter), defaultCenter] };
+    let parent_obj: &AnyObject = unsafe { &*(parent as *const NSWindow as *const AnyObject) };
+    let follower_obj: &AnyObject = unsafe { &*(&*follower as *const FrameFollower as *const AnyObject) };
+    // Zoom and restore animate the parent. Child windows can lag until the
+    // animation ends, so the picture is placed again on each parent frame change.
+    for name in [
+        "NSWindowDidResizeNotification",
+        "NSWindowDidMoveNotification",
+        "NSWindowDidUpdateNotification",
+    ] {
+        let notification = NSString::from_str(name);
+        unsafe {
+            let _: () = msg_send![
+                &*center,
+                addObserver: follower_obj,
+                selector: sel!(parentWindowChanged:),
+                name: &*notification,
+                object: parent_obj,
+            ];
+        }
+    }
+    FOLLOWER.with(|slot| {
+        *slot.borrow_mut() = Some(follower);
+    });
+}
+
+fn now_seconds() -> f64 {
+    let date: Retained<AnyObject> = unsafe { msg_send![class!(NSDate), date] };
+    unsafe { msg_send![&*date, timeIntervalSinceReferenceDate] }
+}
+
+fn parent_follow_expired() -> bool {
+    now_seconds() >= FOLLOW_UNTIL.with(|slot| slot.get())
+}
+
+fn stop_parent_follow() {
+    FOLLOW_TIMER.with(|slot| {
+        if let Some(timer) = slot.borrow_mut().take() {
+            unsafe {
+                let _: () = msg_send![&*timer, invalidate];
+            }
+        }
+    });
+}
+
+fn begin_parent_follow() {
+    FOLLOW_UNTIL.with(|slot| slot.set(now_seconds() + 1.0));
+    follow_parent_window();
+    let already = FOLLOW_TIMER.with(|slot| slot.borrow().is_some());
+    if already {
+        return;
+    }
+    let follower = FOLLOWER.with(|slot| slot.borrow().clone());
+    let Some(follower) = follower else {
+        return;
+    };
+    let follower_obj: &AnyObject = unsafe { &*(&*follower as *const FrameFollower as *const AnyObject) };
+    let timer: Retained<AnyObject> = unsafe {
+        msg_send![
+            class!(NSTimer),
+            scheduledTimerWithTimeInterval: 1.0 / 60.0,
+            target: follower_obj,
+            selector: sel!(followTick:),
+            userInfo: None::<&AnyObject>,
+            repeats: true,
+        ]
+    };
+    FOLLOW_TIMER.with(|slot| {
+        *slot.borrow_mut() = Some(timer);
+    });
+}
+
+fn follow_parent_window() {
+    let Some(frame) = LAST_FRAME.with(|slot| slot.get()) else {
+        return;
+    };
+    let host = HOST.with(|slot| slot.borrow().as_ref().map(|host| host.webview));
+    let Some(webview_ptr) = host else {
+        return;
+    };
+    let webview = unsafe { &*webview_ptr };
+    let Some(parent) = webview.window() else {
+        return;
+    };
+    let current = parent.frame();
+    let key = (
+        current.origin.x,
+        current.origin.y,
+        current.size.width,
+        current.size.height,
+    );
+    if PARENT_FRAME.with(|slot| slot.get()) == Some(key) {
+        return;
+    }
+    apply_frame(
+        frame.x,
+        frame.y,
+        frame.width,
+        frame.height,
+        frame.visible,
+        frame.clip_x,
+        frame.clip_y,
+        frame.clip_width,
+        frame.clip_height,
+        true,
+    );
 }
 
 fn apply_frame(
@@ -558,6 +715,7 @@ fn apply_frame(
     clip_y: f64,
     clip_width: f64,
     clip_height: f64,
+    display: bool,
 ) {
     let host = HOST.with(|slot| slot.borrow().as_ref().map(|host| host.webview));
     let Some(webview_ptr) = host else {
@@ -583,7 +741,7 @@ fn apply_frame(
         // visible part still matches the full picture.
         let mut on_screen = intersect(picture, clip);
         on_screen = intersect(on_screen, parent.frame());
-        native.overlay.setFrame_display(on_screen, false);
+        native.overlay.setFrame_display(on_screen, display);
         if native.overlay.contentView().is_some() {
             let offset_x = on_screen.origin.x - picture.origin.x;
             let offset_y = on_screen.origin.y - picture.origin.y;
@@ -596,6 +754,15 @@ fn apply_frame(
         }
         let show = visible && on_screen.size.width > 2.0 && on_screen.size.height > 2.0;
         native.overlay.setAlphaValue(if show { 1.0 } else { 0.0 });
+        let parent_frame = parent.frame();
+        PARENT_FRAME.with(|slot| {
+            slot.set(Some((
+                parent_frame.origin.x,
+                parent_frame.origin.y,
+                parent_frame.size.width,
+                parent_frame.size.height,
+            )));
+        });
         // A transparent child window still sits above the page and keeps the
         // scrub cursor unless it stops taking the mouse.
         native.overlay.setIgnoresMouseEvents(!show);
@@ -997,6 +1164,22 @@ pub fn player_frame(
         };
         let webview = unsafe { &*(appkit.ns_view.as_ptr() as *const NSView) };
         attach_host(webview);
+        if let Some(parent) = webview.window() {
+            watch_parent_window(&parent);
+        }
+        LAST_FRAME.with(|slot| {
+            slot.set(Some(PageFrame {
+                x,
+                y,
+                width,
+                height,
+                visible,
+                clip_x: clip_x.unwrap_or(x),
+                clip_y: clip_y.unwrap_or(y),
+                clip_width: clip_width.unwrap_or(width),
+                clip_height: clip_height.unwrap_or(height),
+            }));
+        });
         apply_frame(
             x,
             y,
@@ -1007,6 +1190,7 @@ pub fn player_frame(
             clip_y.unwrap_or(y),
             clip_width.unwrap_or(width),
             clip_height.unwrap_or(height),
+            false,
         );
         Ok(())
     })?

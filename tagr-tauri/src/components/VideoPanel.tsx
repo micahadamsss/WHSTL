@@ -276,7 +276,8 @@ export function VideoPanel({
     };
 
     const follow = () => {
-      followUntil = performance.now() + 220;
+      // Zoom and restore animate the window. Keep measuring until that motion ends.
+      followUntil = performance.now() + 900;
       flush();
     };
 
