@@ -1,46 +1,66 @@
 .clip-info {
-  flex: 0 0 auto;
+  align-self: stretch;
+  width: 248px;
+  transition: width 180ms ease;
 }
 
-.clip-info--open {
-  flex: 0 1 auto;
-  max-height: 42%;
+.clip-info--collapsed {
+  width: 56px;
 }
 
 .clip-info .glass-panel__inner {
-  gap: 4px;
+  gap: 8px;
+  padding: 12px 10px;
+  min-height: 0;
 }
 
 .clip-info__toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   width: 100%;
-  padding: 0;
+  min-height: 28px;
+  padding: 0 4px;
   border: 0;
+  border-radius: 8px;
   background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
+  transition:
+    background 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.clip-info__toggle:hover {
+  background: var(--fill-hover);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--signal) 22%, transparent);
+}
+
+.clip-info--collapsed .clip-info__toggle {
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 8px 0;
+}
+
+.clip-info--collapsed .section-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  letter-spacing: 0.16em;
 }
 
 .clip-info__chevron {
   color: var(--mist-muted);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1;
-  transform: rotate(-90deg);
-  transition: transform 160ms ease;
-}
-
-.clip-info--open .clip-info__chevron {
-  transform: none;
 }
 
 .clip-info__body {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  margin-top: 6px;
   padding-right: 4px;
 }
 
@@ -69,7 +89,7 @@
 
 .clip-info__row {
   display: grid;
-  grid-template-columns: 86px minmax(0, 1fr);
+  grid-template-columns: 72px minmax(0, 1fr);
   gap: 8px;
   padding: 2px 0;
   font-size: 12px;
@@ -85,4 +105,10 @@
   color: var(--mist);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clip-info {
+    transition: none;
+  }
 }

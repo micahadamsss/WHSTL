@@ -22,7 +22,7 @@ export const APP_SHORTCUTS: { keys: string; action: string }[] = [
   { keys: "⌘Z", action: "Undo" },
   { keys: "⌫", action: "Delete clip" },
   { keys: "↵", action: "Rename and next" },
-  { keys: "Space", action: "Play or pause" },
+  { keys: "Space", action: "Play, pause, or restart" },
   { keys: "Tab", action: "Working filename" },
   { keys: "↑ ↓", action: "Previous or next clip" },
   { keys: "Esc", action: "Cancel delete" },

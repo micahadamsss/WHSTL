@@ -44,11 +44,19 @@ img {
 .app-shell {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 10px;
   height: 100vh;
   padding: 8px 10px 10px;
   overflow: hidden;
+}
+
+.app-shell__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
 }
 
 .app-shell__column {
@@ -64,8 +72,13 @@ img {
   min-height: 0;
 }
 
-/* Footage select and tagging setup sit above the player; clip info sits below it. */
-.middle-stack {
+.dashboard-top {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.right-stack {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -74,7 +87,7 @@ img {
   min-height: 0;
 }
 
-.above-player {
+.above-bin {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
@@ -82,20 +95,8 @@ img {
   align-items: stretch;
 }
 
-.middle-stack__player {
-  display: flex;
+.right-stack .clip-list-shell {
   flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.middle-stack .clip-info {
-  flex: 0 0 auto;
-}
-
-.middle-stack .clip-info--open {
-  flex: 0 1 38%;
-  max-height: none;
   min-height: 0;
 }
 

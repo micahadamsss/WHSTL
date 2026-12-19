@@ -372,6 +372,16 @@ export function VideoPanel({
 
   const togglePlay = () => {
     if (!canPlay) return;
+    const atEnd = duration > 0 && timeRef.current >= duration - 0.08;
+    if (atEnd) {
+      timeRef.current = 0;
+      setTime(0);
+      setSpeed(1);
+      setPlaying(true);
+      void invoke("player_seek", { seconds: 0, exact: true });
+      void invoke("player_rate", { rate: 1 });
+      return;
+    }
     if (speed !== 1) {
       setSpeed(1);
       void invoke("player_rate", { rate: 1 });

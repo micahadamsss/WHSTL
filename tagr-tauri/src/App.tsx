@@ -319,112 +319,113 @@ export default function App() {
         {setupOpen && <SetupDialog session={tagging} onClose={() => setSetupOpen(false)} />}
         {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
 
-        <PanelGroup
-          direction="horizontal"
-          autoSaveId="tagr.layout.columns.v3"
-          className="app-shell__workspace"
-        >
-          <Panel defaultSize={64} minSize={42} className="layout-panel">
-            <div className="middle-stack">
-              <div className="above-player">
-                <FootageSelect
-                  folderPath={footage.folderPath}
-                  loading={footage.loading}
-                  error={footage.error}
-                  onPickFolder={() => void footage.pickFolder()}
-                />
-                <TaggingSetupPanel
-                  session={tagging}
-                  onEdit={() => {
-                    setSettingsOpen(false);
-                    setSetupOpen(true);
-                  }}
-                />
-              </div>
-              <div className="middle-stack__player">
-                <VideoPanel
-                  clip={selectedClip}
-                  nextClip={nextClip}
-                  previousClip={previousClip}
-                  playRef={playRef}
-                  playToken={playToken}
-                  autoplay={autoplay}
-                  onAutoplayChange={setAutoplay}
-                  muted={muted}
-                  onMutedChange={setMuted}
-                  covered={setupOpen || settingsOpen || footage.pickingFolder}
-                  setup={tagging.setup}
-                  applied={tagging.applied}
-                  onPreviousClip={visibleAt > 0 ? () => stepClip(-1) : undefined}
-                  onNextClip={
-                    visibleAt >= 0 && visibleAt < entries.length - 1 ? () => stepClip(1) : undefined
-                  }
-                  footer={
-                    <TagBubbles
-                      setup={tagging.setup}
-                      tags={tagging.applied}
-                      onRemove={tagging.removeAt}
-                      renamePulse={renamePulse}
+        <div className="app-shell__main">
+          <PanelGroup
+            direction="vertical"
+            autoSaveId="tagr.layout.rows.v4"
+            className="app-shell__workspace"
+          >
+            <Panel defaultSize={64} minSize={36} className="layout-panel">
+              <PanelGroup
+                direction="horizontal"
+                autoSaveId="tagr.layout.columns.v4"
+                className="dashboard-top"
+              >
+                <Panel defaultSize={64} minSize={42} className="layout-panel">
+                  <VideoPanel
+                    clip={selectedClip}
+                    nextClip={nextClip}
+                    previousClip={previousClip}
+                    playRef={playRef}
+                    playToken={playToken}
+                    autoplay={autoplay}
+                    onAutoplayChange={setAutoplay}
+                    muted={muted}
+                    onMutedChange={setMuted}
+                    covered={setupOpen || settingsOpen || footage.pickingFolder}
+                    setup={tagging.setup}
+                    applied={tagging.applied}
+                    onPreviousClip={visibleAt > 0 ? () => stepClip(-1) : undefined}
+                    onNextClip={
+                      visibleAt >= 0 && visibleAt < entries.length - 1
+                        ? () => stepClip(1)
+                        : undefined
+                    }
+                    footer={
+                      <TagBubbles
+                        setup={tagging.setup}
+                        tags={tagging.applied}
+                        onRemove={tagging.removeAt}
+                        renamePulse={renamePulse}
+                      />
+                    }
+                  />
+                </Panel>
+                <ResizeHandle axis="x" />
+                <Panel defaultSize={36} minSize={22} maxSize={50} className="layout-panel">
+                  <div className="right-stack">
+                    <div className="above-bin">
+                      <FootageSelect
+                        folderPath={footage.folderPath}
+                        loading={footage.loading}
+                        error={footage.error}
+                        onPickFolder={() => void footage.pickFolder()}
+                      />
+                      <TaggingSetupPanel
+                        session={tagging}
+                        onEdit={() => {
+                          setSettingsOpen(false);
+                          setSetupOpen(true);
+                        }}
+                      />
+                    </div>
+                    <ClipList
+                      entries={entries}
+                      primaryIndex={selectedIndex}
+                      selectedIndices={selectedIndices}
+                      onSelect={(index, mode) => {
+                        footage.selectClip(index, mode);
+                        setPlayToken((n) => n + 1);
+                      }}
+                      view={binView}
+                      sort={binSort}
+                      onViewChange={setBinView}
+                      onSortChange={setBinSort}
                     />
-                  }
-                />
-              </div>
-              <ClipInfoPanel clip={selectedClip} />
-            </div>
-          </Panel>
+                  </div>
+                </Panel>
+              </PanelGroup>
+            </Panel>
+            <ResizeHandle axis="y" />
+            <Panel defaultSize={36} minSize={22} className="layout-panel">
+              <TaggingPanel
+                setup={tagging.setup}
+                applied={tagging.applied}
+                filenameStem={tagging.filenameStem}
+                filenameExtension={tagging.filenameExtension}
+                filenameEdited={tagging.filenameEdited}
+                targetCount={tagging.targetCount}
+                canTag={tagging.canTag}
+                onFilenameChange={tagging.setFilenameStem}
+                onFilenameReset={tagging.resetFilename}
+                onFilenameSubmit={() => void renameAndNext()}
+                onPick={tagging.pick}
+                onClearCategory={tagging.clearCategory}
+                onClearAll={tagging.clearAll}
+                filenameRef={filenameRef}
+                deleteArmed={deleteArmed}
+                onDelete={() => void requestDelete()}
+                onCancelDelete={() => setDeleteArmed(false)}
+                onUndo={
+                  tagging.canUndo || footage.canUndoRename ? () => void undoLast() : undefined
+                }
+                onFilenameBlur={tagging.commitTyping}
+              />
+            </Panel>
+          </PanelGroup>
+        </div>
 
-          <ResizeHandle axis="x" />
-
-          <Panel defaultSize={36} minSize={22} maxSize={50} className="layout-panel">
-            <PanelGroup
-              direction="vertical"
-              autoSaveId="tagr.layout.right.v3"
-              style={{ height: "auto", flex: "1 1 0", minHeight: 0 }}
-            >
-              <Panel defaultSize={42} minSize={16} className="layout-panel">
-                <ClipList
-                  entries={entries}
-                  primaryIndex={selectedIndex}
-                  selectedIndices={selectedIndices}
-                  onSelect={(index, mode) => {
-                    footage.selectClip(index, mode);
-                    setPlayToken((n) => n + 1);
-                  }}
-                  view={binView}
-                  sort={binSort}
-                  onViewChange={setBinView}
-                  onSortChange={setBinSort}
-                />
-              </Panel>
-              <ResizeHandle axis="y" />
-              <Panel defaultSize={58} minSize={24} className="layout-panel">
-                <TaggingPanel
-                  setup={tagging.setup}
-                  applied={tagging.applied}
-                  filenameStem={tagging.filenameStem}
-                  filenameExtension={tagging.filenameExtension}
-                  filenameEdited={tagging.filenameEdited}
-                  targetCount={tagging.targetCount}
-                  canTag={tagging.canTag}
-                  onFilenameChange={tagging.setFilenameStem}
-                  onFilenameReset={tagging.resetFilename}
-                  onFilenameSubmit={() => void renameAndNext()}
-                  onPick={tagging.pick}
-                  onClearCategory={tagging.clearCategory}
-                  onClearAll={tagging.clearAll}
-                  filenameRef={filenameRef}
-                  deleteArmed={deleteArmed}
-                  onDelete={() => void requestDelete()}
-                  onCancelDelete={() => setDeleteArmed(false)}
-                  onUndo={
-                    tagging.canUndo || footage.canUndoRename ? () => void undoLast() : undefined
-                  }
-                  onFilenameBlur={tagging.commitTyping}
-                />
-              </Panel>
-            </PanelGroup>
-          </Panel>
-        </PanelGroup>
+        <ClipInfoPanel clip={selectedClip} />
       </div>
     </>
   );

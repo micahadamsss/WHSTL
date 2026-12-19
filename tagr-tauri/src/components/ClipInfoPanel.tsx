@@ -190,16 +190,21 @@ export function ClipInfoPanel({ clip }: { clip: ClipFile | null }) {
     : [];
 
   return (
-    <GlassPanel className={open ? "clip-info clip-info--open" : "clip-info"}>
+    <GlassPanel
+      variant="panel"
+      className={open ? "clip-info clip-info--open" : "clip-info clip-info--collapsed"}
+    >
       <button
         type="button"
         className="clip-info__toggle"
         aria-expanded={open}
+        aria-label={open ? "Collapse clip info" : "Expand clip info"}
+        title={open ? "Collapse clip info" : "Expand clip info"}
         onClick={() => setOpen((value) => !value)}
       >
         <span className="section-label">Clip info</span>
         <span className="clip-info__chevron" aria-hidden>
-          ▾
+          {open ? "›" : "‹"}
         </span>
       </button>
       {open && (
