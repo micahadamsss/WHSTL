@@ -1,6 +1,6 @@
 .clip-info-popup {
   position: fixed;
-  z-index: 16;
+  z-index: 18;
   display: flex;
   flex-direction: column;
   width: 300px;

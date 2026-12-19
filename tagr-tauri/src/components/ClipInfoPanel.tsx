@@ -163,17 +163,12 @@ function placePopup(): CSSProperties {
   const margin = 12;
   const width = 300;
   const height = Math.min(680, window.innerHeight - margin * 2);
-  const panel = document.querySelector(".video-panel")?.getBoundingClientRect();
-  let left = (panel?.right ?? window.innerWidth - width - margin) + 8;
-  if (left + width > window.innerWidth - margin) {
-    left = (panel?.left ?? margin) - width - 8;
-  }
-  if (left < margin) left = Math.max(margin, window.innerWidth - width - margin);
-  const top = Math.max(
-    margin,
-    Math.min(panel?.top ?? margin, window.innerHeight - height - margin),
-  );
-  return { top, left, width, height };
+  return {
+    top: Math.max(margin, (window.innerHeight - height) / 2),
+    left: Math.max(margin, (window.innerWidth - width) / 2),
+    width,
+    height,
+  };
 }
 
 export function ClipInfoPopup({
@@ -197,13 +192,7 @@ export function ClipInfoPopup({
     const place = () => setStyle(placePopup());
     place();
     window.addEventListener("resize", place);
-    const panel = document.querySelector(".video-panel");
-    const observer = panel ? new ResizeObserver(place) : null;
-    if (panel && observer) observer.observe(panel);
-    return () => {
-      window.removeEventListener("resize", place);
-      observer?.disconnect();
-    };
+    return () => window.removeEventListener("resize", place);
   }, [open]);
 
   useEffect(() => {

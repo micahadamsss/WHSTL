@@ -71,18 +71,26 @@ export type PresetStore = {
 export const GAME_TAG_LABEL = "Game tag";
 
 /** Accent colors picked to sit alongside the purple/gold ambient glow and the periwinkle signal. */
-export const CATEGORY_PALETTE = [
-  "#7cc4ff",
-  "#6ee7b7",
-  "#f5c65d",
-  "#f0abfc",
-  "#a5b4fc",
-  "#fda4af",
-  "#5eead4",
-  "#fdba74",
-  "#c4b5fd",
-  "#bef264",
-];
+export const CATEGORY_COLORS = [
+  { value: "#7cc4ff", name: "Sky" },
+  { value: "#6ee7b7", name: "Mint" },
+  { value: "#f5c65d", name: "Gold" },
+  { value: "#f0abfc", name: "Orchid" },
+  { value: "#a5b4fc", name: "Periwinkle" },
+  { value: "#fda4af", name: "Rose" },
+  { value: "#5eead4", name: "Teal" },
+  { value: "#fdba74", name: "Apricot" },
+  { value: "#c4b5fd", name: "Lilac" },
+  { value: "#bef264", name: "Lime" },
+] as const;
+
+export const CATEGORY_PALETTE = CATEGORY_COLORS.map((color) => color.value);
+
+export function categoryColorName(color: string): string {
+  return (
+    CATEGORY_COLORS.find((item) => item.value.toLowerCase() === color.toLowerCase())?.name ?? "Custom"
+  );
+}
 
 type BuiltIn = { id: CategoryId; label: string; color: string; sample: string[] };
 

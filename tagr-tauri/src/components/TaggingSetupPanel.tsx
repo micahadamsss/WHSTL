@@ -13,7 +13,8 @@ import {
   addCategory,
   BRACKET_CLOSE,
   BRACKET_OPEN,
-  CATEGORY_PALETTE,
+  CATEGORY_COLORS,
+  categoryColorName,
   hasGameTag,
   removeCategory,
   setGameTagEnabled,
@@ -420,11 +421,14 @@ function CategoryEditor({
           <button
             type="button"
             className="tag-category__dot tag-category__dot--pick"
-            aria-label={`${category.label} color`}
+            aria-label={`${category.label} color, ${categoryColorName(category.color)}`}
+            title={categoryColorName(category.color)}
             aria-expanded={pickingColor}
             aria-haspopup="listbox"
             onClick={() => setPickingColor((open) => !open)}
-          />
+          >
+            <span className="tag-category__color-name">{categoryColorName(category.color)}</span>
+          </button>
           {pickingColor &&
             createPortal(
               <div
@@ -434,24 +438,27 @@ function CategoryEditor({
                 aria-label={`${category.label} colors`}
                 style={pickerStyle}
               >
-                {CATEGORY_PALETTE.map((color) => (
+                {CATEGORY_COLORS.map((color) => (
                   <button
-                    key={color}
+                    key={color.value}
                     type="button"
                     role="option"
-                    aria-selected={category.color === color}
-                    aria-label={color}
+                    aria-selected={category.color === color.value}
+                    aria-label={color.name}
+                    title={color.name}
                     className={
-                      category.color === color
+                      category.color === color.value
                         ? "tag-color-picker__swatch tag-color-picker__swatch--on"
                         : "tag-color-picker__swatch"
                     }
-                    style={{ background: color }}
+                    style={{ background: color.value }}
                     onClick={() => {
-                      onChange({ color });
+                      onChange({ color: color.value });
                       setPickingColor(false);
                     }}
-                  />
+                  >
+                    <span className="tag-color-picker__name">{color.name}</span>
+                  </button>
                 ))}
               </div>,
               document.body,

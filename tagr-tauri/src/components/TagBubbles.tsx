@@ -9,6 +9,8 @@ type TagBubblesProps = {
   onRemove: (index: number) => void;
   /** Bumped after a rename so every bubble plays the same motion together. */
   renamePulse?: number;
+  /** Changes when the selected clip changes, so leftover rename chips can clear. */
+  clipKey?: string | null;
 };
 
 type Row = {
@@ -74,7 +76,13 @@ function slide(el: HTMLElement, dx: number, dy: number) {
   };
 }
 
-export function TagBubbles({ setup, tags, onRemove, renamePulse = 0 }: TagBubblesProps) {
+export function TagBubbles({
+  setup,
+  tags,
+  onRemove,
+  renamePulse = 0,
+  clipKey = null,
+}: TagBubblesProps) {
   const current = keyed(setup, tags);
   const signature = current.map((row) => row.key).join("|");
   const previous = useRef(current);
@@ -87,9 +95,21 @@ export function TagBubbles({ setup, tags, onRemove, renamePulse = 0 }: TagBubble
   const [outgoing, setOutgoing] = useState<Row[] | null>(null);
   const [fresh, setFresh] = useState<string[]>([]);
   const [renamed, setRenamed] = useState(false);
+  const [cleared, setCleared] = useState(false);
+  const skipRenameMotion = useRef(false);
+  const clipSeen = useRef(clipKey);
 
   useLayoutEffect(() => {
     if (seen.current === signature) return;
+    if (skipRenameMotion.current) {
+      seen.current = signature;
+      previous.current = current;
+      setGhosts([]);
+      setOutgoing(null);
+      setFresh([]);
+      skipRenameMotion.current = false;
+      return;
+    }
     const prev = previous.current;
     const prevKeys = new Set(prev.map((row) => row.key));
     const nextKeys = new Set(current.map((row) => row.key));
@@ -193,7 +213,7 @@ export function TagBubbles({ setup, tags, onRemove, renamePulse = 0 }: TagBubble
 
   useLayoutEffect(() => {
     const row = rowRef.current;
-    if (!row || ghosts.length > 0 || outgoing) return;
+    if (!row || ghosts.length > 0 || outgoing || renamed || cleared) return;
     const moving = [...row.querySelectorAll<HTMLElement>("[data-key]")].some(
       (el) => el.style.transform !== "" && el.style.transform !== "none",
     );
@@ -204,11 +224,18 @@ export function TagBubbles({ setup, tags, onRemove, renamePulse = 0 }: TagBubble
   useLayoutEffect(() => {
     if (renamePulse === 0) return;
     const row = rowRef.current;
+    skipRenameMotion.current = true;
+    setCleared(false);
+    setGhosts([]);
+    setOutgoing(null);
+    setFresh([]);
     if (row) {
       const rowBox = row.getBoundingClientRect();
       const gatherX = rowBox.left + rowBox.width / 2;
       const gatherY = rowBox.top + rowBox.height / 2;
       for (const el of row.querySelectorAll<HTMLElement>("[data-key]")) {
+        el.style.transition = "none";
+        el.style.transform = "";
         const box = el.getBoundingClientRect();
         el.style.setProperty("--gather-x", `${gatherX - (box.left + box.width / 2)}px`);
         el.style.setProperty("--gather-y", `${gatherY - (box.top + box.height / 2)}px`);
@@ -217,14 +244,38 @@ export function TagBubbles({ setup, tags, onRemove, renamePulse = 0 }: TagBubble
     setRenamed(true);
     const timer = window.setTimeout(() => {
       setRenamed(false);
+      setCleared(true);
       if (!row) return;
       for (const el of row.querySelectorAll<HTMLElement>("[data-key]")) {
         el.style.removeProperty("--gather-x");
         el.style.removeProperty("--gather-y");
+        el.style.transition = "";
+        el.style.transform = "";
       }
-    }, 640);
+    }, 720);
     return () => window.clearTimeout(timer);
   }, [renamePulse]);
+
+  useLayoutEffect(() => {
+    if (clipSeen.current === clipKey) return;
+    clipSeen.current = clipKey;
+    skipRenameMotion.current = false;
+    setCleared(false);
+    setRenamed(false);
+    setGhosts([]);
+    setOutgoing(null);
+    setFresh([]);
+  }, [clipKey]);
+
+  useLayoutEffect(() => {
+    if (!cleared) return;
+    const timer = window.setTimeout(() => {
+      if (clipSeen.current !== clipKey) return;
+      skipRenameMotion.current = false;
+      setCleared(false);
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [cleared, clipKey]);
 
   const prevRows = previous.current;
   const prevKeys = new Set(prevRows.map((row) => row.key));
@@ -265,11 +316,13 @@ export function TagBubbles({ setup, tags, onRemove, renamePulse = 0 }: TagBubble
     );
   };
 
-  const rowClass = renamed
-    ? "tag-bubbles tag-bubbles--renamed"
-    : outgoing
-      ? "tag-bubbles tag-bubbles--enter"
-      : "tag-bubbles";
+  const rowClass = cleared
+    ? "tag-bubbles tag-bubbles--cleared"
+    : renamed
+      ? "tag-bubbles tag-bubbles--renamed"
+      : outgoing
+        ? "tag-bubbles tag-bubbles--enter"
+        : "tag-bubbles";
 
   return (
     <div className="tag-bubbles-slot" ref={slotRef}>

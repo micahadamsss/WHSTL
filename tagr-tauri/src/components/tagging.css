@@ -43,7 +43,16 @@
 .tag-bubbles--renamed .tag-bubbles__chip {
   position: relative;
   z-index: 2;
-  animation: tag-bubble-rename 640ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: tag-bubble-rename 720ms cubic-bezier(0.33, 0.0, 0.2, 1) forwards;
+}
+
+.tag-bubbles--cleared {
+  visibility: hidden;
+}
+
+.tag-bubbles--cleared .tag-bubbles__chip {
+  opacity: 0;
+  visibility: hidden;
 }
 
 @keyframes tag-bubble-in {
@@ -77,21 +86,22 @@
     transform: translate3d(0, 0, 0) scale(1);
     opacity: 1;
   }
-  46% {
+  44% {
     transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(1);
     opacity: 1;
   }
-  64% {
-    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(1.18);
+  60% {
+    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(1.12);
     opacity: 1;
   }
-  78% {
-    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(0.92);
-    opacity: 1;
+  74% {
+    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(0.96);
+    opacity: 0.85;
   }
   100% {
-    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(0.2);
+    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(0.28);
     opacity: 0;
+    visibility: hidden;
   }
 }
 
@@ -173,6 +183,7 @@ span.tag-choice--removable {
 }
 
 .tag-category__dot--pick {
+  position: relative;
   display: block;
   width: 12px;
   height: 12px;
@@ -180,6 +191,29 @@ span.tag-choice--removable {
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--tag-color) 70%, white);
   cursor: pointer;
+}
+
+.tag-category__color-name {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  z-index: 4;
+  display: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(8, 10, 14, 0.92);
+  color: var(--mist);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tag-category__dot--pick:hover .tag-category__color-name,
+.tag-category__dot--pick:focus-visible .tag-category__color-name {
+  display: block;
 }
 
 .tag-category__dot--pick:hover,
@@ -203,12 +237,36 @@ span.tag-choice--removable {
 }
 
 .tag-color-picker__swatch {
+  position: relative;
   width: 18px;
   height: 18px;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 999px;
   cursor: pointer;
+}
+
+.tag-color-picker__name {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  z-index: 1;
+  display: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(8, 10, 14, 0.92);
+  color: var(--mist);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tag-color-picker__swatch:hover .tag-color-picker__name,
+.tag-color-picker__swatch:focus-visible .tag-color-picker__name {
+  display: block;
 }
 
 .tag-color-picker__swatch--on,

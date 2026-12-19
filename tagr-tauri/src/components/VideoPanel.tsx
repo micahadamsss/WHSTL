@@ -213,7 +213,7 @@ export function VideoPanel({
   const [loadError, setLoadError] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const infoButtonRef = useRef<HTMLButtonElement>(null);
-  const blocked = covered || dialogOpen;
+  const blocked = covered || dialogOpen || infoOpen;
   const proxyPlayback = useProxyPlayback();
   const [, setPosterTick] = useState(0);
   const poster = clip ? cachedThumbnail(clip.path) : undefined;
@@ -580,14 +580,16 @@ export function VideoPanel({
                   This clip couldn’t be loaded in the preview.
                 </Text>
               ) : (
-                !frameReady && (
+                (!frameReady || infoOpen) && (
                   <>
                     {poster && <img className="video-panel__poster" src={poster} alt="" />}
-                    <div className="video-panel__preparing">
-                      <div className="video-panel__preparing-card">
-                        <Text size="2">Loading clip…</Text>
+                    {!frameReady && (
+                      <div className="video-panel__preparing">
+                        <div className="video-panel__preparing-card">
+                          <Text size="2">Loading clip…</Text>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </>
                 )
               )}

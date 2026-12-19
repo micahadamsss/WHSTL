@@ -87,7 +87,7 @@ export default function App() {
       footage.setError(null);
       if (results.length > 0) {
         setRenamePulse((n) => n + 1);
-        window.setTimeout(advance, 640);
+        window.setTimeout(advance, 720);
       } else {
         advance();
       }
@@ -367,6 +367,7 @@ export default function App() {
                         tags={tagging.applied}
                         onRemove={tagging.removeAt}
                         renamePulse={renamePulse}
+                        clipKey={selectedClip?.path ?? null}
                       />
                     }
                   />
@@ -462,6 +463,7 @@ export default function App() {
                             tags={tagging.applied}
                             onRemove={tagging.removeAt}
                             renamePulse={renamePulse}
+                            clipKey={selectedClip?.path ?? null}
                           />
                         }
                       />
@@ -580,6 +582,7 @@ export default function App() {
                         tags={tagging.applied}
                         onRemove={tagging.removeAt}
                         renamePulse={renamePulse}
+                        clipKey={selectedClip?.path ?? null}
                       />
                     }
                   />
@@ -696,6 +699,7 @@ export default function App() {
                     tags={tagging.applied}
                     onRemove={tagging.removeAt}
                     renamePulse={renamePulse}
+                    clipKey={selectedClip?.path ?? null}
                   />
                 }
               />
