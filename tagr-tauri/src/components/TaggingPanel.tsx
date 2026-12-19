@@ -110,7 +110,6 @@ export function TaggingPanel({
           onFilenameSubmit();
         }}
       >
-        <div className="tagging-panel__filename-row">
         <input
           ref={filenameRef}
           className="tagging-panel__filename-input"
@@ -143,7 +142,6 @@ export function TaggingPanel({
           }}
         />
         <span className="tagging-panel__filename-ext">{filenameExtension}</span>
-        </div>
         <button
           type="submit"
           className="tagging-panel__enter"
