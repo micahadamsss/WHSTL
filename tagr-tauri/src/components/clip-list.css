@@ -215,48 +215,77 @@
 .clip-bin__size {
   display: inline-flex;
   align-items: center;
-  height: 18px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: color-mix(in srgb, var(--control-bg) 70%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
 }
 
 .clip-bin__size-range {
-  width: 58px;
-  height: 18px;
+  width: 68px;
+  height: 22px;
   margin: 0;
   appearance: none;
   background:
-    linear-gradient(var(--accent), var(--accent)) 0 50% / var(--fill, 0%) 3px no-repeat,
-    linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.22)) 0 50% / 100% 3px no-repeat;
+    linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--accent) 70%, transparent),
+        color-mix(in srgb, var(--signal) 45%, transparent)
+      )
+      0 50% / var(--fill, 0%) 5px no-repeat,
+    linear-gradient(
+        rgba(255, 255, 255, 0.16),
+        rgba(255, 255, 255, 0.1)
+      )
+      0 50% / 100% 5px no-repeat;
   cursor: pointer;
 }
 
 .clip-bin__size-range::-webkit-slider-runnable-track {
-  height: 3px;
+  height: 5px;
+  border-radius: 999px;
   background: transparent;
 }
 
 .clip-bin__size-range::-webkit-slider-thumb {
   appearance: none;
-  width: 8px;
-  height: 8px;
-  margin-top: -2.5px;
-  border: 0;
+  width: 12px;
+  height: 12px;
+  margin-top: -3.5px;
+  border: 1px solid color-mix(in srgb, var(--mist) 55%, transparent);
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 2px rgba(18, 18, 22, 0.85);
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    color-mix(in srgb, var(--accent) 42%, rgba(255, 255, 255, 0.16)) 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.28),
+    0 0 10px color-mix(in srgb, var(--accent) 38%, transparent);
 }
 
 .clip-bin__size-range::-moz-range-track {
-  height: 3px;
+  height: 5px;
   border: 0;
+  border-radius: 999px;
   background: transparent;
 }
 
 .clip-bin__size-range::-moz-range-thumb {
-  width: 8px;
-  height: 8px;
-  border: 0;
+  width: 12px;
+  height: 12px;
+  border: 1px solid color-mix(in srgb, var(--mist) 55%, transparent);
   border-radius: 50%;
-  background: var(--accent);
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    color-mix(in srgb, var(--accent) 42%, rgba(255, 255, 255, 0.16)) 100%
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 38%, transparent);
 }
 
 .clip-list__meta {
@@ -494,11 +523,11 @@
 .clip-row--tile .clip-row__name {
   display: block;
   width: 100%;
-  height: calc(16px * var(--clip-name-scale, 1));
+  height: calc(16px * var(--clip-scale, 1));
   min-width: 0;
   overflow: hidden;
-  font-size: calc(11px * var(--clip-name-scale, 1));
-  line-height: calc(16px * var(--clip-name-scale, 1));
+  font-size: calc(11px * var(--clip-scale, 1));
+  line-height: calc(16px * var(--clip-scale, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -570,7 +599,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: calc(12px * var(--clip-name-scale, 1));
+  font-size: calc(12px * var(--clip-scale, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }

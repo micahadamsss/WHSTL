@@ -8,10 +8,9 @@ import { GlassPanel } from "./GlassPanel";
 import "./clip-list.css";
 
 const PREVIEW_KEY = "tagr.binPreview";
-const NAME_SIZE_KEY = "tagr.binNameSize";
 
-function storedScale(key: string): number {
-  const saved = Number(localStorage.getItem(key));
+function storedScale(): number {
+  const saved = Number(localStorage.getItem(PREVIEW_KEY));
   return Number.isFinite(saved) && saved >= 0.7 && saved <= 2 ? saved : 1;
 }
 
@@ -44,8 +43,7 @@ export function ClipList({
 }: ClipListProps) {
   const selected = new Set(selectedIndices);
   const count = entries.length;
-  const [preview, setPreview] = useState(() => storedScale(PREVIEW_KEY));
-  const [nameSize, setNameSize] = useState(() => storedScale(NAME_SIZE_KEY));
+  const [preview, setPreview] = useState(storedScale);
   const [sortMenu, setSortMenu] = useState(false);
   const [viewMenu, setViewMenu] = useState(false);
   const sortMenuRef = useRef<HTMLDivElement>(null);
@@ -53,9 +51,6 @@ export function ClipList({
   useEffect(() => {
     localStorage.setItem(PREVIEW_KEY, String(preview));
   }, [preview]);
-  useEffect(() => {
-    localStorage.setItem(NAME_SIZE_KEY, String(nameSize));
-  }, [nameSize]);
   useEffect(() => {
     if (!sortMenu && !viewMenu) return;
     const onPointer = (event: PointerEvent) => {
@@ -83,7 +78,6 @@ export function ClipList({
           flex: 1,
           minHeight: 0,
           "--clip-scale": preview,
-          "--clip-name-scale": nameSize,
         } as CSSProperties
       }
     >
@@ -105,24 +99,10 @@ export function ClipList({
                 max={2}
                 step={0.05}
                 value={preview}
-                aria-label="Preview size"
-                title="Preview size"
+                aria-label="Clip bin size"
+                title="Clip bin size"
                 style={{ "--fill": `${((preview - 0.7) / 1.3) * 100}%` } as CSSProperties}
                 onChange={(event) => setPreview(Number(event.target.value))}
-              />
-            </div>
-            <div className="clip-bin__size">
-              <input
-                className="clip-bin__size-range"
-                type="range"
-                min={0.7}
-                max={2}
-                step={0.05}
-                value={nameSize}
-                aria-label="Name size"
-                title="Name size"
-                style={{ "--fill": `${((nameSize - 0.7) / 1.3) * 100}%` } as CSSProperties}
-                onChange={(event) => setNameSize(Number(event.target.value))}
               />
             </div>
             <div className="clip-bin__view-menu" ref={viewMenuRef}>
