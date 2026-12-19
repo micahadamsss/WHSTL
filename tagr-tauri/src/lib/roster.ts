@@ -80,10 +80,101 @@ const NBA_TEAMS: Record<string, string> = {
 };
 
 const NBA_HOSTS: Record<string, string> = {
+  "hawks.com": "hawks",
   "celtics.com": "celtics",
-  "heat.com": "heat",
+  "hornets.com": "hornets",
+  "bulls.com": "bulls",
+  "cavs.com": "cavaliers",
+  "mavs.com": "mavericks",
+  "nuggets.com": "nuggets",
+  "pistons.com": "pistons",
+  "warriors.com": "warriors",
+  "rockets.com": "rockets",
+  "pacers.com": "pacers",
+  "clippers.com": "clippers",
   "lakers.com": "lakers",
+  "grizzlies.com": "grizzlies",
+  "heat.com": "heat",
+  "bucks.com": "bucks",
+  "timberwolves.com": "timberwolves",
+  "pelicans.com": "pelicans",
+  "okcthunder.com": "thunder",
+  "orlandomagic.com": "magic",
+  "sixers.com": "sixers",
+  "suns.com": "suns",
   "blazers.com": "blazers",
+  "trailblazers.com": "blazers",
+  "spurs.com": "spurs",
+  "raptors.com": "raptors",
+  "utahjazz.com": "jazz",
+  "wizards.com": "wizards",
+};
+
+const NHL_HOSTS: Record<string, string> = {
+  "anaheimducks.com": "ducks",
+  "bostonbruins.com": "bruins",
+  "buffalosabres.com": "sabres",
+  "calgaryflames.com": "flames",
+  "carolinahurricanes.com": "hurricanes",
+  "chicagoblackhawks.com": "blackhawks",
+  "coloradoavalanche.com": "avalanche",
+  "columbusbluejackets.com": "bluejackets",
+  "dallasstars.com": "stars",
+  "detroitredwings.com": "redwings",
+  "edmontonoilers.com": "oilers",
+  "floridapanthers.com": "panthers",
+  "lakings.com": "kings",
+  "minnesotawild.com": "wild",
+  "nashvillepredators.com": "predators",
+  "njdevils.com": "devils",
+  "newyorkislanders.com": "islanders",
+  "nyrangers.com": "rangers",
+  "ottawasenators.com": "senators",
+  "philadelphiaflyers.com": "flyers",
+  "pittsburghpenguins.com": "penguins",
+  "sjsharks.com": "sharks",
+  "seattlekraken.com": "kraken",
+  "stlouisblues.com": "blues",
+  "tampabaylightning.com": "lightning",
+  "mapleleafs.com": "mapleleafs",
+  "canucks.com": "canucks",
+  "vegasgoldenknights.com": "goldenknights",
+  "washingtoncaps.com": "capitals",
+  "winnipegjets.com": "jets",
+  "utahmammoth.com": "utah",
+};
+
+const MLB_HOSTS: Record<string, string> = {
+  "angels.com": "angels",
+  "astros.com": "astros",
+  "athletics.com": "athletics",
+  "bluejays.com": "bluejays",
+  "braves.com": "braves",
+  "brewers.com": "brewers",
+  "cardinals.com": "cardinals",
+  "cubs.com": "cubs",
+  "dbacks.com": "dbacks",
+  "dodgers.com": "dodgers",
+  "sfgiants.com": "giants",
+  "cleguardians.com": "guardians",
+  "mariners.com": "mariners",
+  "marlins.com": "marlins",
+  "mets.com": "mets",
+  "nationals.com": "nationals",
+  "orioles.com": "orioles",
+  "padres.com": "padres",
+  "phillies.com": "phillies",
+  "pirates.com": "pirates",
+  "texasrangers.com": "rangers",
+  "raysbaseball.com": "rays",
+  "reds.com": "reds",
+  "redsox.com": "redsox",
+  "rockies.com": "rockies",
+  "royals.com": "royals",
+  "tigers.com": "tigers",
+  "twins.com": "twins",
+  "whitesox.com": "whitesox",
+  "yankees.com": "yankees",
 };
 
 const NHL_POSITIONS: Record<string, string> = {
@@ -124,11 +215,18 @@ export function lastNameOf(name: string): string {
   return (words[words.length - 1] ?? "").replace(/,$/, "");
 }
 
+function normalizeName(name: string): string {
+  const text = clean(name);
+  const flipped = /^([^,]+),\s*(.+)$/.exec(text);
+  return flipped ? `${flipped[2]} ${flipped[1]}` : text;
+}
+
 function player(name: string, number: string, position = ""): RosterPlayer {
+  const normalized = normalizeName(name);
   return {
-    name: clean(name),
+    name: normalized,
     number: clean(number).replace(/^#/, ""),
-    lastName: lastNameOf(name),
+    lastName: lastNameOf(normalized),
     position: clean(position),
   };
 }
@@ -323,10 +421,11 @@ function parseNuxt(html: string): RosterPlayer[] {
     const name = typeof row.full_name === "string" ? row.full_name : "";
     const last = typeof row.last_name === "string" ? row.last_name : "";
     if (!name || !last || seen.has(name.toLowerCase())) continue;
+    const position = positionOf(row.player_position);
     const number = jerseyOf(row);
-    if (!number) continue;
+    if (!number && !position) continue;
     seen.add(name.toLowerCase());
-    players.push(player(name, number, positionOf(row.player_position) || positionOf(row.position)));
+    players.push(player(name, number, position || positionOf(row.position)));
   }
   return players;
 }
@@ -466,6 +565,119 @@ function parseNbaEmbedded(html: string): RosterPlayer[] {
   return uniquePlayers(players);
 }
 
+function sliceJsonArray(text: string, start: number): string {
+  if (text[start] !== "[") return "";
+  let depth = 0;
+  let quote = "";
+  let escaped = false;
+  for (let index = start; index < text.length; index += 1) {
+    const char = text[index];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === quote) quote = "";
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      continue;
+    }
+    if (char === "[") depth += 1;
+    if (char === "]") {
+      depth -= 1;
+      if (depth === 0) return text.slice(start, index + 1);
+    }
+  }
+  return "";
+}
+
+/** Some SIDEARM pages ship the roster as JSON and leave the visible list as a Vue template. */
+function parseSidearmJson(html: string): RosterPlayer[] {
+  const players: RosterPlayer[] = [];
+  let from = 0;
+  while (from < html.length) {
+    const marker = html.indexOf('"players":[', from);
+    if (marker < 0) break;
+    const start = marker + '"players":'.length;
+    const raw = sliceJsonArray(html, start);
+    from = start + 1;
+    if (!raw) continue;
+    try {
+      const rows = JSON.parse(raw) as unknown;
+      if (!Array.isArray(rows)) continue;
+      for (const item of rows) {
+        if (!item || typeof item !== "object") continue;
+        const row = item as Record<string, unknown>;
+        if (row.rp_hide === true) continue;
+        const name = [row.first_name, row.last_name]
+          .filter((part) => typeof part === "string" && part.trim())
+          .join(" ");
+        if (!name) continue;
+        const number =
+          (typeof row.jersey_number === "string" && row.jersey_number) ||
+          (typeof row.jersey_number === "number" && String(row.jersey_number)) ||
+          (typeof row.jersey_number_2 === "string" && row.jersey_number_2) ||
+          "";
+        const position =
+          (typeof row.position_short === "string" && row.position_short) ||
+          (typeof row.position_long === "string" && row.position_long) ||
+          "";
+        players.push(player(name, number, position));
+      }
+    } catch {
+      continue;
+    }
+  }
+  return uniquePlayers(players);
+}
+
+function prestoCardPosition(card: Element): string {
+  for (const node of card.querySelectorAll(".bio-attr-short .text-muted, .bio-attr-short span")) {
+    const text = clean(node.textContent);
+    if (!text || /^(fr|so|jr|sr|gr|fy|r-fr|r-so|r-jr|r-sr)\.?$/i.test(text)) continue;
+    if (/^\d/.test(text)) continue;
+    return text;
+  }
+  return "";
+}
+
+/** Newer Presto pages show player cards instead of the older bio-link labels. */
+function parsePrestoCards(doc: Document): RosterPlayer[] {
+  const players: RosterPlayer[] = [];
+  for (const card of doc.querySelectorAll(".player-card")) {
+    const first = clean(card.querySelector(".firstname")?.textContent);
+    const last = clean(card.querySelector(".lastname")?.textContent);
+    const name = [first, last].filter(Boolean).join(" ") || clean(card.querySelector(".name")?.textContent);
+    if (!name) continue;
+    const jersey = card.querySelector("[aria-label*='Jersey Number'], [aria-label*='jersey number'], .number");
+    const label = clean(jersey?.getAttribute("aria-label"));
+    const labeled = /jersey number\s+(\S+)/i.exec(label)?.[1] ?? "";
+    const number = labeled || clean(jersey?.textContent);
+    players.push(player(name, number, prestoCardPosition(card)));
+  }
+  return uniquePlayers(players);
+}
+
+/** Team Rosters WordPress pages list each player in a tile with a "Last, First" name. */
+function parseRosterTiles(doc: Document): RosterPlayer[] {
+  const players: RosterPlayer[] = [];
+  for (const tile of doc.querySelectorAll(".player-tile, .player-info-container")) {
+    const name = clean(tile.querySelector(".player-name")?.textContent);
+    if (!name) continue;
+    const number = clean(tile.querySelector(".player-number")?.textContent);
+    let position = "";
+    for (const row of tile.querySelectorAll("tr")) {
+      const label = clean(row.querySelector(".lf-col, td")?.textContent).toLowerCase();
+      if (label.startsWith("pos")) {
+        position = clean(row.querySelector(".rt-col")?.textContent || row.querySelectorAll("td")[1]?.textContent);
+        break;
+      }
+    }
+    players.push(player(name, number, position));
+  }
+  return uniquePlayers(players);
+}
+
 /** Presto roster pages label each player "Name: jersey number N: full bio". */
 function parsePresto(doc: Document): RosterPlayer[] {
   const players: RosterPlayer[] = [];
@@ -479,7 +691,7 @@ function parsePresto(doc: Document): RosterPlayer[] {
       for (const cell of row.querySelectorAll("td, th")) {
         const labelText = clean(cell.querySelector(".label")?.textContent).toLowerCase();
         if (labelText.startsWith("pos")) {
-          position = clean(cell.textContent).replace(/^pos\.?:?\s*/i, "");
+          position = clean(cell.textContent).replace(/^(position|pos)\.?:?\s*/i, "");
           break;
         }
       }
@@ -625,10 +837,16 @@ export function parseRoster(html: string): RosterPlayer[] {
   if (cards.length > 0) return uniquePlayers(cards);
   const classic = parseClassic(doc);
   if (classic.length > 0) return uniquePlayers(classic);
+  const sidearmJson = parseSidearmJson(html);
+  if (sidearmJson.length > 0) return sidearmJson;
   const nuxt = parseNuxt(html);
   if (nuxt.length > 0) return nuxt;
   const presto = parsePresto(doc);
   if (presto.length > 0) return presto;
+  const prestoCards = parsePrestoCards(doc);
+  if (prestoCards.length > 0) return prestoCards;
+  const tiles = parseRosterTiles(doc);
+  if (tiles.length > 0) return tiles;
   const embedded = parseNbaEmbedded(html);
   if (embedded.length > 0) return embedded;
   const mlb = parseMlbHtml(doc);
@@ -641,12 +859,20 @@ export function rosterFetchUrl(url: string): string {
   try {
     const parsed = new URL(url.trim());
     const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
-    if (host === "nhl.com") {
+    const nhlSlug =
+      host === "nhl.com"
+        ? parsed.pathname.split("/").filter(Boolean)[0]?.toLowerCase() ?? ""
+        : NHL_HOSTS[host] ?? "";
+    if (nhlSlug && NHL_TEAMS[nhlSlug]) {
       const parts = parsed.pathname.split("/").filter(Boolean);
-      const slug = parts[0]?.toLowerCase() ?? "";
-      if (parts[1]?.toLowerCase() === "roster" && NHL_TEAMS[slug]) {
-        return `https://api-web.nhle.com/v1/roster/${NHL_TEAMS[slug]}/current`;
+      const rosterPath = host !== "nhl.com" || parts[1]?.toLowerCase() === "roster";
+      if (rosterPath) {
+        return `https://api-web.nhle.com/v1/roster/${NHL_TEAMS[nhlSlug]}/current`;
       }
+    }
+    const mlbSlug = MLB_HOSTS[host];
+    if (mlbSlug && /roster/i.test(parsed.pathname)) {
+      return `https://www.mlb.com/${mlbSlug}/roster`;
     }
     const nbaSlug =
       host === "nba.com"
@@ -729,10 +955,66 @@ function nbaRosterApi(url: string): string {
   }
 }
 
+function collegeRosterFallbacks(url: string): string[] {
+  try {
+    const parsed = new URL(url.trim());
+    const path = parsed.pathname.replace(/\/+$/, "");
+    const swaps: Array<[RegExp, string]> = [
+      [/\/sports\/wbkb(?:\/\d{4}-\d{2})?\/roster$/i, "/sports/womens-basketball/roster"],
+      [/\/sports\/mbkb(?:\/\d{4}-\d{2})?\/roster$/i, "/sports/mens-basketball/roster"],
+      [/\/sports\/w-baskbl(?:\/roster)?$/i, "/sports/w-baskbl/2026-27/roster"],
+      [/\/sports\/m-baskbl(?:\/roster)?$/i, "/sports/m-baskbl/2026-27/roster"],
+      [/\/sports\/wbkb$/i, "/sports/wbkb/2026-27/roster"],
+      [/\/sports\/mbkb$/i, "/sports/mbkb/2026-27/roster"],
+    ];
+    const out: string[] = [];
+    for (const [pattern, replacement] of swaps) {
+      if (!pattern.test(path)) continue;
+      const next = `${parsed.origin}${path.replace(pattern, replacement)}`;
+      if (next !== url) out.push(next);
+    }
+    const seasonSport = /\/sports\/(wbkb|mbkb|w-baskbl|m-baskbl)\/roster$/i.exec(path);
+    if (seasonSport) {
+      out.push(`${parsed.origin}/sports/${seasonSport[1]}/2026-27/roster`);
+      out.push(`${parsed.origin}/sports/${seasonSport[1]}/2025-26/roster`);
+    }
+    return [...new Set(out)];
+  } catch {
+    return [];
+  }
+}
+
+async function readRoster(url: string): Promise<{ html: string; players: RosterPlayer[] }> {
+  const html = await invoke<string>("fetch_roster_page", { url });
+  return { html, players: parseRoster(html) };
+}
+
 export async function importRoster(url: string): Promise<RosterPlayer[]> {
   const source = url.trim();
-  const html = await invoke<string>("fetch_roster_page", { url: rosterFetchUrl(source) });
-  let players = await fillMlbNumbers(source, html, parseRoster(html));
+  const fetched = rosterFetchUrl(source);
+  let html = "";
+  let players: RosterPlayer[] = [];
+  try {
+    const first = await readRoster(fetched);
+    html = first.html;
+    players = first.players;
+  } catch (error) {
+    if (collegeRosterFallbacks(source).length === 0) throw error;
+  }
+  players = await fillMlbNumbers(fetched, html, players);
+  if (players.length === 0) {
+    for (const fallback of collegeRosterFallbacks(source)) {
+      try {
+        const next = await readRoster(fallback);
+        if (next.players.length > 0) {
+          players = next.players;
+          break;
+        }
+      } catch {
+        continue;
+      }
+    }
+  }
   if (players.length === 0) {
     const api = nbaRosterApi(source);
     if (api) {
