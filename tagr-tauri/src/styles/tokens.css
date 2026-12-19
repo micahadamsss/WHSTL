@@ -2,74 +2,74 @@
 [data-theme="ice-purple"],
 [data-theme="ice-purple"][data-mode="dark"] {
   color-scheme: dark;
-  --ambient-base: #120e1c;
-  --ambient-lift: #b6a4ea;
-  --glow: #8d74d6;
-  --accent: #c9b6ff;
-  --mist: #f4f1fb;
-  --mist-muted: #b3a9c8;
-  --panel-border: rgba(214, 204, 255, 0.16);
-  --panel-border-bright: rgba(220, 210, 255, 0.32);
-  --panel-surface: rgba(190, 176, 255, 0.05);
-  --panel-surface-solid: #161226;
+  --ambient-base: #170d1c;
+  --ambient-lift: #cca2e2;
+  --glow: #a560c7;
+  --accent: #dcb1f1;
+  --mist: #f6f1f9;
+  --mist-muted: #bda8c7;
+  --panel-border: rgba(220, 177, 241, 0.16);
+  --panel-border-bright: rgba(220, 177, 241, 0.32);
+  --panel-surface: rgba(204, 162, 226, 0.05);
+  --panel-surface-solid: #1f1325;
   --glass-bg: linear-gradient(
     155deg,
-    rgba(42, 32, 72, 0.74) 0%,
-    rgba(14, 12, 24, 0.84) 100%
+    rgba(57, 33, 69, 0.74) 0%,
+    rgba(20, 12, 23, 0.84) 100%
   );
   --dialog-bg: linear-gradient(
     155deg,
-    rgba(34, 26, 58, 0.95) 0%,
-    rgba(12, 10, 20, 0.97) 100%
+    rgba(48, 26, 58, 0.95) 0%,
+    rgba(16, 10, 18, 0.97) 100%
   );
   --control-bg: rgba(0, 0, 0, 0.32);
-  --control-border: rgba(210, 200, 255, 0.2);
-  --control-hover: rgba(190, 176, 255, 0.1);
-  --fill-hover: rgba(190, 176, 255, 0.08);
+  --control-border: rgba(220, 177, 241, 0.2);
+  --control-hover: rgba(204, 162, 226, 0.1);
+  --fill-hover: rgba(204, 162, 226, 0.08);
   --fill-active: color-mix(in srgb, var(--signal) 24%, transparent);
   --active-border: color-mix(in srgb, var(--signal) 55%, transparent);
-  --thumb-bg: linear-gradient(135deg, #2a2244, #100e18);
-  --well-bg: rgba(6, 4, 12, 0.48);
-  --well-border: rgba(210, 200, 255, 0.12);
+  --thumb-bg: linear-gradient(135deg, #382343, #140d17);
+  --well-bg: rgba(12, 6, 16, 0.48);
+  --well-border: rgba(220, 177, 241, 0.12);
   --radius-panel: 26px;
   --radius-card: 20px;
-  --signal: #b7a4ff;
+  --signal: #d4a1ed;
   --font-ui: "SF Pro Display", "Inter", system-ui, sans-serif;
 }
 
 [data-theme="ice-blue"],
 [data-theme="ice-blue"][data-mode="dark"] {
   color-scheme: dark;
-  --ambient-base: #08151e;
-  --ambient-lift: #7db8e0;
-  --glow: #3d8ec4;
-  --accent: #9fd4ff;
-  --mist: #e8f4fb;
-  --mist-muted: #93b4c9;
-  --panel-border: rgba(180, 220, 255, 0.14);
-  --panel-border-bright: rgba(190, 230, 255, 0.32);
-  --panel-surface: rgba(140, 200, 255, 0.05);
-  --panel-surface-solid: #0a1822;
+  --ambient-base: #091120;
+  --ambient-lift: #7e9edd;
+  --glow: #3d69c2;
+  --accent: #a3bef5;
+  --mist: #edf1f7;
+  --mist-muted: #97a6c4;
+  --panel-border: rgba(163, 190, 245, 0.14);
+  --panel-border-bright: rgba(163, 190, 245, 0.32);
+  --panel-surface: rgba(126, 158, 221, 0.05);
+  --panel-surface-solid: #0b1322;
   --glass-bg: linear-gradient(
     155deg,
-    rgba(16, 42, 58, 0.74) 0%,
-    rgba(6, 14, 22, 0.86) 100%
+    rgba(18, 32, 58, 0.74) 0%,
+    rgba(8, 13, 23, 0.86) 100%
   );
   --dialog-bg: linear-gradient(
     155deg,
-    rgba(12, 36, 50, 0.95) 0%,
-    rgba(5, 12, 18, 0.97) 100%
+    rgba(14, 26, 48, 0.95) 0%,
+    rgba(6, 10, 18, 0.97) 100%
   );
   --control-bg: rgba(0, 0, 0, 0.32);
-  --control-border: rgba(170, 220, 255, 0.2);
-  --control-hover: rgba(150, 210, 255, 0.1);
-  --fill-hover: rgba(150, 210, 255, 0.08);
+  --control-border: rgba(163, 190, 245, 0.2);
+  --control-hover: rgba(126, 158, 221, 0.1);
+  --fill-hover: rgba(126, 158, 221, 0.08);
   --fill-active: color-mix(in srgb, var(--signal) 24%, transparent);
   --active-border: color-mix(in srgb, var(--signal) 55%, transparent);
-  --thumb-bg: linear-gradient(135deg, #123044, #081018);
-  --well-bg: rgba(2, 8, 12, 0.5);
-  --well-border: rgba(170, 220, 255, 0.12);
-  --signal: #7ec8ff;
+  --thumb-bg: linear-gradient(135deg, #14223d, #080d17);
+  --well-bg: rgba(4, 8, 16, 0.5);
+  --well-border: rgba(163, 190, 245, 0.12);
+  --signal: #89abf0;
 }
 
 [data-theme="rose"],
@@ -180,36 +180,36 @@
 [data-theme="graphite"],
 [data-theme="graphite"][data-mode="dark"] {
   color-scheme: dark;
-  --ambient-base: #101318;
-  --ambient-lift: #aab5c3;
-  --glow: #7d8794;
-  --accent: #d5dde6;
-  --mist: #eef2f6;
-  --mist-muted: #a7b0ba;
-  --panel-border: rgba(210, 218, 226, 0.14);
-  --panel-border-bright: rgba(220, 226, 232, 0.3);
-  --panel-surface: rgba(200, 210, 220, 0.05);
-  --panel-surface-solid: #161a20;
+  --ambient-base: #141414;
+  --ambient-lift: #c4c4c4;
+  --glow: #858585;
+  --accent: #dcdcdc;
+  --mist: #f2f2f2;
+  --mist-muted: #adadad;
+  --panel-border: rgba(220, 220, 220, 0.14);
+  --panel-border-bright: rgba(220, 220, 220, 0.3);
+  --panel-surface: rgba(196, 196, 196, 0.05);
+  --panel-surface-solid: #1c1c1c;
   --glass-bg: linear-gradient(
     155deg,
-    rgba(36, 42, 50, 0.74) 0%,
-    rgba(12, 14, 18, 0.86) 100%
+    rgba(42, 42, 42, 0.74) 0%,
+    rgba(16, 16, 16, 0.86) 100%
   );
   --dialog-bg: linear-gradient(
     155deg,
-    rgba(28, 32, 38, 0.95) 0%,
-    rgba(10, 12, 16, 0.97) 100%
+    rgba(34, 34, 34, 0.95) 0%,
+    rgba(12, 12, 12, 0.97) 100%
   );
   --control-bg: rgba(0, 0, 0, 0.32);
-  --control-border: rgba(200, 210, 220, 0.2);
-  --control-hover: rgba(200, 210, 220, 0.1);
-  --fill-hover: rgba(200, 210, 220, 0.08);
+  --control-border: rgba(210, 210, 210, 0.2);
+  --control-hover: rgba(196, 196, 196, 0.1);
+  --fill-hover: rgba(196, 196, 196, 0.08);
   --fill-active: color-mix(in srgb, var(--signal) 24%, transparent);
   --active-border: color-mix(in srgb, var(--signal) 55%, transparent);
-  --thumb-bg: linear-gradient(135deg, #2a313a, #101318);
-  --well-bg: rgba(4, 6, 8, 0.5);
-  --well-border: rgba(200, 210, 220, 0.12);
-  --signal: #c5ced8;
+  --thumb-bg: linear-gradient(135deg, #2e2e2e, #141414);
+  --well-bg: rgba(8, 8, 8, 0.5);
+  --well-border: rgba(210, 210, 210, 0.12);
+  --signal: #cccccc;
 }
 
 [data-theme="ice-purple"][data-mode="light"] {
