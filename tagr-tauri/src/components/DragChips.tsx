@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { followChip, insertionIndex } from "./chipDrag";
+import { animateChipShift, chipRects, followChip, insertionIndex, settleChip } from "./chipDrag";
 
 export type ChipDragProps = {
   "data-chip": string;
@@ -36,17 +36,28 @@ export function DragChips({ values, className, onReorder, render }: DragChipsPro
   const release = () => {
     stopListen.current?.();
     stopListen.current = null;
+    document.body.classList.remove("chip-dragging");
     const id = draggingRef.current;
     const el =
       (id && rowRef.current?.querySelector<HTMLElement>(`[data-chip="${CSS.escape(id)}"]`)) ||
       chipRef.current;
-    if (el) el.style.transform = "";
+    if (el && moved.current) settleChip(el);
+    else if (el) {
+      el.style.transition = "";
+      el.style.transform = "";
+    }
     chipRef.current = null;
     draggingRef.current = null;
     setDragging(null);
   };
 
-  useEffect(() => () => stopListen.current?.(), []);
+  useEffect(
+    () => () => {
+      stopListen.current?.();
+      document.body.classList.remove("chip-dragging");
+    },
+    [],
+  );
 
   const start = (value: string) => (event: ReactPointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
@@ -60,7 +71,6 @@ export function DragChips({ values, className, onReorder, render }: DragChipsPro
     grab.current = { x: event.clientX - rect.left, y: event.clientY - rect.top };
     chipRef.current = event.currentTarget;
     draggingRef.current = value;
-    setDragging(value);
     const onMove = (moveEvent: PointerEvent) => {
       const id = draggingRef.current;
       const row = rowRef.current;
@@ -69,12 +79,20 @@ export function DragChips({ values, className, onReorder, render }: DragChipsPro
         moveEvent.clientX - origin.current.x,
         moveEvent.clientY - origin.current.y,
       );
-      if (distance < 4) return;
-      moved.current = true;
+      if (!moved.current && distance < 4) return;
+      if (!moved.current) {
+        moved.current = true;
+        setDragging(id);
+        document.body.classList.add("chip-dragging");
+      }
       const index = insertionIndex(row, "data-chip", id, moveEvent.clientX, moveEvent.clientY);
       const without = valuesRef.current.filter((item) => item !== id);
       const next = [...without.slice(0, index), id, ...without.slice(index)];
-      if (next.join("\0") !== valuesRef.current.join("\0")) flushSync(() => onReorder(next));
+      if (next.join("\0") !== valuesRef.current.join("\0")) {
+        const before = chipRects(row, "data-chip");
+        flushSync(() => onReorder(next));
+        animateChipShift(row, "data-chip", before, id);
+      }
       const el = row.querySelector<HTMLElement>(`[data-chip="${CSS.escape(id)}"]`);
       if (el) followChip(el, moveEvent.clientX, moveEvent.clientY, grab.current.x, grab.current.y);
     };

@@ -370,9 +370,19 @@ span.tag-choice--removable {
   border-color: var(--tag-color);
 }
 
-.tag-choice--draggable {
+.tag-choice--draggable,
+.setup-values span.tag-choice--removable.tag-choice--draggable {
   cursor: grab;
   touch-action: none;
+}
+
+.setup-values .tag-choice--draggable .tag-choice__remove {
+  cursor: pointer;
+}
+
+body.chip-dragging,
+body.chip-dragging * {
+  cursor: grabbing;
 }
 
 .tag-choice--dragging {
@@ -381,6 +391,7 @@ span.tag-choice--removable {
   cursor: grabbing;
   opacity: 1;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+  transition: none;
 }
 
 .tag-choice--on {
@@ -784,6 +795,7 @@ span.tag-choice--removable {
   position: relative;
   z-index: 6;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+  transition: none;
 }
 
 .filename-order__sep {

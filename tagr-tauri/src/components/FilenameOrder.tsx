@@ -1,6 +1,6 @@
-import { Fragment, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { followChip, insertionIndex } from "./chipDrag";
+import { animateChipShift, chipRects, followChip, insertionIndex, settleChip } from "./chipDrag";
 import {
   BRACKET_CLOSE,
   BRACKET_OPEN,
@@ -28,9 +28,16 @@ export function FilenameOrder({ setup, onChange }: FilenameOrderProps) {
   const order = setup.structure;
   const rowRef = useRef<HTMLDivElement>(null);
   const orderRef = useRef(order);
-  const dragRef = useRef<{ slot: SlotId; el: HTMLElement; grabX: number; grabY: number } | null>(
-    null,
-  );
+  const dragRef = useRef<{
+    slot: SlotId;
+    el: HTMLElement;
+    grabX: number;
+    grabY: number;
+    originX: number;
+    originY: number;
+    moved: boolean;
+  } | null>(null);
+  const stopListen = useRef<(() => void) | null>(null);
   const [dragging, setDragging] = useState<SlotId | null>(null);
   orderRef.current = order;
   const leftOut: SlotId[] = [
@@ -38,50 +45,91 @@ export function FilenameOrder({ setup, onChange }: FilenameOrderProps) {
     ...setup.categories.filter((c) => !order.includes(c.id)).map((c) => c.id),
   ];
 
+  const endDrag = () => {
+    stopListen.current?.();
+    stopListen.current = null;
+    document.body.classList.remove("chip-dragging");
+    const drag = dragRef.current;
+    const el =
+      (drag && rowRef.current?.querySelector<HTMLElement>(`[data-slot="${CSS.escape(drag.slot)}"]`)) ||
+      drag?.el;
+    if (el && drag?.moved) settleChip(el);
+    else if (el) {
+      el.style.transition = "";
+      el.style.transform = "";
+    }
+    dragRef.current = null;
+    setDragging(null);
+  };
+
+  useEffect(
+    () => () => {
+      stopListen.current?.();
+      document.body.classList.remove("chip-dragging");
+    },
+    [],
+  );
+
   const startDrag = (slot: SlotId) => (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
     if ((event.target as HTMLElement).closest(".tag-choice__remove")) return;
     event.preventDefault();
+    stopListen.current?.();
     const rect = event.currentTarget.getBoundingClientRect();
     dragRef.current = {
       slot,
       el: event.currentTarget,
       grabX: event.clientX - rect.left,
       grabY: event.clientY - rect.top,
+      originX: event.clientX,
+      originY: event.clientY,
+      moved: false,
     };
-    setDragging(slot);
+    const onMove = (moveEvent: globalThis.PointerEvent) => {
+      const drag = dragRef.current;
+      const row = rowRef.current;
+      if (!drag || !row) return;
+      const distance = Math.hypot(moveEvent.clientX - drag.originX, moveEvent.clientY - drag.originY);
+      if (!drag.moved && distance < 4) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        setDragging(drag.slot);
+        document.body.classList.add("chip-dragging");
+      }
+      const current = orderRef.current;
+      const index = insertionIndex(row, "data-slot", drag.slot, moveEvent.clientX, moveEvent.clientY);
+      const without = current.filter((item) => item !== drag.slot);
+      let next = [...without.slice(0, index), drag.slot, ...without.slice(index)];
+      const open = next.indexOf(BRACKET_OPEN);
+      const close = next.indexOf(BRACKET_CLOSE);
+      if (open > close && close >= 0) {
+        const swapped = [...next];
+        swapped[open] = BRACKET_CLOSE;
+        swapped[close] = BRACKET_OPEN;
+        next = swapped;
+      }
+      if (next.join() !== current.join()) {
+        const before = chipRects(row, "data-slot");
+        flushSync(() => onChange(next));
+        animateChipShift(row, "data-slot", before, drag.slot);
+      }
+      const el = row.querySelector<HTMLElement>(`[data-slot="${CSS.escape(drag.slot)}"]`) ?? drag.el;
+      followChip(el, moveEvent.clientX, moveEvent.clientY, drag.grabX, drag.grabY);
+    };
+    const onUp = () => endDrag();
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    stopListen.current = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
-      // Capture is best-effort; moves still arrive while over the chip.
+      // Window listeners still follow the pointer if capture is unavailable.
     }
-  };
-
-  const moveDrag = (event: PointerEvent<HTMLElement>) => {
-    const drag = dragRef.current;
-    const row = rowRef.current;
-    if (!drag || !row) return;
-    const current = orderRef.current;
-    const index = insertionIndex(row, "data-slot", drag.slot, event.clientX, event.clientY);
-    const without = current.filter((slot) => slot !== drag.slot);
-    let next = [...without.slice(0, index), drag.slot, ...without.slice(index)];
-    const open = next.indexOf(BRACKET_OPEN);
-    const close = next.indexOf(BRACKET_CLOSE);
-    if (open > close && close >= 0) {
-      const swapped = [...next];
-      swapped[open] = BRACKET_CLOSE;
-      swapped[close] = BRACKET_OPEN;
-      next = swapped;
-    }
-    if (next.join() !== current.join()) flushSync(() => onChange(next));
-    const el = row.querySelector<HTMLElement>(`[data-slot="${CSS.escape(drag.slot)}"]`) ?? drag.el;
-    followChip(el, event.clientX, event.clientY, drag.grabX, drag.grabY);
-  };
-
-  const endDrag = () => {
-    if (dragRef.current) dragRef.current.el.style.transform = "";
-    dragRef.current = null;
-    setDragging(null);
   };
 
   return (
@@ -111,9 +159,6 @@ export function FilenameOrder({ setup, onChange }: FilenameOrderProps) {
                   }
                   aria-label={slot === BRACKET_OPEN ? "Bracket start" : "Bracket end"}
                   onPointerDown={startDrag(slot)}
-                  onPointerMove={moveDrag}
-                  onPointerUp={endDrag}
-                  onPointerCancel={endDrag}
                 >
                   {slot === BRACKET_OPEN ? "[" : "]"}
                 </span>
@@ -129,9 +174,6 @@ export function FilenameOrder({ setup, onChange }: FilenameOrderProps) {
                       : "filename-order__chip"
                   }
                   onPointerDown={startDrag(slot)}
-                  onPointerMove={moveDrag}
-                  onPointerUp={endDrag}
-                  onPointerCancel={endDrag}
                   onRemove={() => onChange(order.filter((item) => item !== slot))}
                   removeLabel={`Leave ${slotLabel(setup, slot)} out of the filename`}
                 >
