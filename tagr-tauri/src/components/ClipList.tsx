@@ -3,11 +3,9 @@ import * as ScrollArea from "@radix-ui/react-scroll-area";
 import type { ClipFile } from "../types/clip";
 import type { SelectMode } from "../hooks/useFootageSession";
 import type { BinEntry, BinSort, BinView } from "../lib/bin";
-import { useProxyMarks, type ProxyMark } from "../lib/previews";
 import { cachedThumbnail, requestThumbnail } from "../lib/thumbnails";
 import { GlassPanel } from "./GlassPanel";
 import { GlassSelect } from "./GlassSelect";
-import { ProxyDonut } from "./ProxyDonut";
 import "./clip-list.css";
 
 const PREVIEW_KEY = "tagr.binPreview";
@@ -26,73 +24,7 @@ type ClipListProps = {
   sort: BinSort;
   onViewChange: (view: BinView) => void;
   onSortChange: (sort: BinSort) => void;
-  proxyActive?: boolean;
-  proxyProgress?: number;
-  /** The checkmark only shows when every clip actually got a playback file. */
-  proxyReady?: boolean;
-  /** Camera files that AVFoundation and ffmpeg both failed to open. */
-  unplayable?: string[];
 };
-
-function ProxyStatus({
-  active,
-  progress,
-  ready,
-}: {
-  active: boolean;
-  progress: number;
-  ready: boolean;
-}) {
-  const [phase, setPhase] = useState<"hidden" | "run" | "done" | "leave">("hidden");
-  const sawWork = useRef(false);
-
-  useEffect(() => {
-    if (active) {
-      sawWork.current = true;
-      setPhase("run");
-      return;
-    }
-    if (!sawWork.current) return;
-    if (!ready) {
-      setPhase("hidden");
-      sawWork.current = false;
-      return;
-    }
-    setPhase("done");
-    const leave = window.setTimeout(() => setPhase("leave"), 900);
-    const hide = window.setTimeout(() => {
-      setPhase("hidden");
-      sawWork.current = false;
-    }, 1400);
-    return () => {
-      window.clearTimeout(leave);
-      window.clearTimeout(hide);
-    };
-  }, [active, ready]);
-
-  if (phase === "hidden") return null;
-  const done = phase === "done" || phase === "leave";
-
-  return (
-    <span className={phase === "leave" ? "proxy-status proxy-status--done proxy-status--leave" : done ? "proxy-status proxy-status--done" : "proxy-status"}>
-      <ProxyDonut progress={done ? 1 : progress} />
-      <span className="proxy-status__label">
-        <span>building proxies</span>
-        <span>Proxies ready</span>
-      </span>
-      <span className="proxy-status__mark" aria-hidden>
-        <span className="proxy-dots">
-          <span />
-          <span />
-          <span />
-        </span>
-        <svg className="proxy-check" viewBox="0 0 16 16">
-          <path d="M3.5 8.2 6.4 11.2 12.5 4.8" />
-        </svg>
-      </span>
-    </span>
-  );
-}
 
 function selectMode(event: MouseEvent<HTMLButtonElement>): SelectMode {
   if (event.shiftKey) return "range";
@@ -109,17 +41,8 @@ export function ClipList({
   sort,
   onViewChange,
   onSortChange,
-  proxyActive = false,
-  proxyProgress = 0,
-  proxyReady = false,
-  unplayable = [],
 }: ClipListProps) {
   const selected = new Set(selectedIndices);
-  const blocked = new Set(unplayable);
-  const marks = useProxyMarks(
-    entries.map((entry) => entry.clip.path),
-    proxyActive,
-  );
   const count = entries.length;
   const [preview, setPreview] = useState(storedPreview);
   useEffect(() => {
@@ -148,7 +71,6 @@ export function ClipList({
           <span className="section-label clip-list__count">{countLabel}</span>
         </div>
         <div className="clip-list__meta">
-          <ProxyStatus active={proxyActive} progress={proxyProgress} ready={proxyReady} />
           <div className="clip-bin__tools">
             <div className="clip-bin__size">
               <input
@@ -213,8 +135,6 @@ export function ClipList({
                   gallery={view === "gallery"}
                   selected={selected.has(index)}
                   primary={primaryIndex === index}
-                  blocked={blocked.has(clip.path)}
-                  mark={marks.get(clip.path)}
                   onSelect={(event) => onSelect(index, selectMode(event))}
                 />
               ))}
@@ -229,86 +149,21 @@ export function ClipList({
   );
 }
 
-function markLabel(mark: ProxyMark | undefined, blocked: boolean): string | null {
-  if (blocked || mark === "failed") return "No proxy";
-  if (mark === "original") return "Original";
-  return null;
-}
-
-function ClipProxyDonut({ mark }: { mark?: ProxyMark }) {
-  const [phase, setPhase] = useState<"off" | "run" | "done" | "leave">("off");
-  const sawBuilding = useRef(false);
-
-  useEffect(() => {
-    if (mark === "building") {
-      // A clip that is already on disk is marked ready a moment later. Wait so
-      // that handoff does not flash a donut. A real encode stays building.
-      const show = window.setTimeout(() => {
-        sawBuilding.current = true;
-        setPhase("run");
-      }, 250);
-      return () => window.clearTimeout(show);
-    }
-    if (mark === "ready" && sawBuilding.current) {
-      setPhase("done");
-      const leave = window.setTimeout(() => setPhase("leave"), 720);
-      const hide = window.setTimeout(() => {
-        sawBuilding.current = false;
-        setPhase("off");
-      }, 1100);
-      return () => {
-        window.clearTimeout(leave);
-        window.clearTimeout(hide);
-      };
-    }
-    sawBuilding.current = false;
-    setPhase("off");
-  }, [mark]);
-
-  if (phase === "off") return null;
-  const done = phase === "done" || phase === "leave";
-  return (
-    <span
-      className={
-        phase === "leave"
-          ? "clip-proxy clip-proxy--done clip-proxy--leave"
-          : done
-            ? "clip-proxy clip-proxy--done"
-            : "clip-proxy"
-      }
-      aria-hidden
-    >
-      <svg className="clip-proxy__ring" viewBox="0 0 16 16">
-        <circle cx="8" cy="8" r="5.5" />
-        <circle className="clip-proxy__arc" cx="8" cy="8" r="5.5" />
-      </svg>
-      <svg className="clip-proxy__check" viewBox="0 0 16 16">
-        <path d="M3.5 8.2 6.4 11.2 12.5 4.8" />
-      </svg>
-    </span>
-  );
-}
-
 function ClipRow({
   clip,
   gallery,
   selected,
   primary,
-  blocked,
-  mark,
   onSelect,
 }: {
   clip: ClipFile;
   gallery: boolean;
   selected: boolean;
   primary: boolean;
-  blocked: boolean;
-  mark?: ProxyMark;
   onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const rowRef = useRef<HTMLButtonElement>(null);
   const [thumb, setThumb] = useState(() => cachedThumbnail(clip.path));
-  const label = markLabel(mark, blocked);
 
   useEffect(() => {
     if (primary) rowRef.current?.scrollIntoView({ block: "nearest" });
@@ -344,29 +199,13 @@ function ClipRow({
         .filter(Boolean)
         .join(" ")}
       aria-pressed={selected}
-      title={
-        blocked || mark === "failed"
-          ? `${clip.name} — couldn't open or build a proxy`
-          : mark === "original"
-            ? `${clip.name} — plays the original`
-            : clip.name
-      }
+      title={clip.name}
       onClick={onSelect}
     >
       <span className="clip-row__thumb">
         {thumb && <img src={thumb} alt="" draggable={false} />}
-        <ClipProxyDonut mark={blocked ? "failed" : mark} />
       </span>
       <span className="clip-row__name">{clip.name}</span>
-      {label && (
-        <span
-          className={["clip-row__note", mark === "original" && "clip-row__note--original"]
-            .filter(Boolean)
-            .join(" ")}
-        >
-          {label}
-        </span>
-      )}
     </button>
   );
 }

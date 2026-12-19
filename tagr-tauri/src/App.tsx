@@ -392,10 +392,6 @@ export default function App() {
                   sort={binSort}
                   onViewChange={setBinView}
                   onSortChange={setBinSort}
-                  proxyActive={footage.proxyActive}
-                  proxyProgress={footage.proxyProgress}
-                  proxyReady={footage.proxyReady}
-                  unplayable={footage.unplayable}
                 />
               </Panel>
               <ResizeHandle axis="y" />

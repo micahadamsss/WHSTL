@@ -20,7 +20,6 @@ import {
   PreviousIcon,
   RewindIcon,
 } from "./TransportIcons";
-import { useProxyMarks } from "../lib/previews";
 import { useProxyPlayback } from "../lib/proxyPlayback";
 import { isTauri } from "../lib/tauriEnv";
 import { cachedThumbnail, requestThumbnail } from "../lib/thumbnails";
@@ -118,10 +117,7 @@ export function VideoPanel({
   const [playing, setPlaying] = useState(false);
   const [frameReady, setFrameReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const [usingProxy, setUsingProxy] = useState(false);
   const proxyPlayback = useProxyPlayback();
-  const marks = useProxyMarks(clip ? [clip.path] : [], Boolean(clip) && proxyPlayback);
-  const mark = clip ? marks.get(clip.path) : undefined;
   const [, setPosterTick] = useState(0);
   const poster = clip ? cachedThumbnail(clip.path) : undefined;
   const rewinding = speed < 0;
@@ -187,7 +183,6 @@ export function VideoPanel({
     wantPlay.current = autoplayRef.current;
     setFrameReady(false);
     setLoadError(false);
-    setUsingProxy(false);
     setPlaying(false);
     setSpeed(1);
     setTime(0);
@@ -259,7 +254,6 @@ export function VideoPanel({
         setDuration(state.duration);
         setFrameReady(state.ready);
         setLoadError(state.failed);
-        setUsingProxy(Boolean(state.usingProxy));
         if (!scrubbing.current && !rewinding) {
           setTime(state.time);
           if (speed === 1) setPlaying(state.playing);
@@ -373,47 +367,11 @@ export function VideoPanel({
     finishScrub(Number(event.currentTarget.value));
   };
 
-  const sourceLabel = !proxyPlayback
-    ? "Original"
-    : usingProxy
-      ? "Proxy"
-      : mark === "original"
-        ? "Original"
-        : mark === "failed" || loadError
-          ? "No proxy"
-          : mark === "ready"
-            ? "Ready"
-            : "Building";
-
   return (
     <GlassPanel className="video-panel">
       <Flex direction="column" gap="3" height="100%">
         <div className="video-panel__title">
           <span className="section-label">Player</span>
-          {clip && isTauri() && (
-            <span
-              className={
-                usingProxy
-                  ? "video-panel__source video-panel__source--proxy"
-                  : "video-panel__source"
-              }
-              title={
-                !proxyPlayback
-                  ? "Proxy playback is off. This clip plays the original file"
-                  : usingProxy
-                    ? "Playback is the proxy"
-                    : mark === "original"
-                      ? "This clip plays the original file"
-                      : mark === "failed"
-                        ? "No proxy for this clip"
-                        : mark === "ready"
-                          ? "The proxy is ready and playback is switching to it"
-                          : "Proxy is still building. Playback is the original file"
-              }
-            >
-              {sourceLabel}
-            </span>
-          )}
           {clip && (
             <div className="video-panel__toggles">
               <button

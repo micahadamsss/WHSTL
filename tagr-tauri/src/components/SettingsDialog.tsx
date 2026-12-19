@@ -1,14 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Button, Switch } from "@radix-ui/themes";
+import { Button } from "@radix-ui/themes";
 import { useAppearance, type ThemeId } from "../lib/appearance";
-import { proxyCacheGb, storeProxyCacheGb } from "../lib/proxyCache";
-import { storeProxyPlayback, useProxyPlayback } from "../lib/proxyPlayback";
 import "./settings.css";
 
 const NAME_KEY = "tagr.profileName";
 const EMAIL_KEY = "tagr.profileEmail";
 
-type SettingsTab = "guide" | "appearance" | "playback" | "account" | "subscription";
+type SettingsTab = "guide" | "appearance" | "account" | "subscription";
 
 function MenuIcon({ children }: { children: ReactNode }) {
   return (
@@ -56,16 +54,6 @@ const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
       <MenuIcon>
         <circle cx="12" cy="8" r="4" />
         <path d="M4 21a8 8 0 0 1 16 0" />
-      </MenuIcon>
-    ),
-  },
-  {
-    id: "playback",
-    label: "Playback",
-    icon: (
-      <MenuIcon>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M10 8.5v7l6-3.5z" />
       </MenuIcon>
     ),
   },
@@ -127,7 +115,6 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             <div className="settings-dialog__body">
               {tab === "guide" && <HowTo />}
               {tab === "appearance" && <Appearance />}
-              {tab === "playback" && <Playback />}
               {tab === "account" && <Account />}
               {tab === "subscription" && <Subscription />}
             </div>
@@ -271,83 +258,6 @@ function Account() {
         {saved && <span className="settings-note">Saved on this Mac</span>}
       </div>
     </form>
-  );
-}
-
-function Playback() {
-  const proxyPlayback = useProxyPlayback();
-  const [gigabytes, setGigabytes] = useState(() => String(proxyCacheGb()));
-  const [saved, setSaved] = useState(false);
-
-  return (
-    <div className="settings-page">
-      <h2>Playback</h2>
-      <p>
-        TAGR plays the clip you select from the camera file, so you can watch and tag
-        right away. Scrubbing uses that same file.
-      </p>
-      <p>
-        A proxy is a smaller copy of the clip, made so playback and scrubbing stay
-        smooth. Building proxies is only necessary if you want buttery smooth playback.
-        Leave proxy playback off to keep watching the original files. Turn it on and
-        TAGR builds those copies in the background, then switches a clip over when its
-        copy is ready.
-      </p>
-      <div className="settings-toggle">
-        <div>
-          <span className="settings-toggle__label">Proxy playback</span>
-          <span className="settings-toggle__note">
-            {proxyPlayback ? "On. Clips use proxies when they are ready." : "Off. Clips play the original files."}
-          </span>
-        </div>
-        <Switch
-          size="2"
-          checked={proxyPlayback}
-          aria-label="Proxy playback"
-          onCheckedChange={(on) => {
-            void storeProxyPlayback(on);
-          }}
-        />
-      </div>
-      <form
-        className="settings-page"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const next = storeProxyCacheGb(Number(gigabytes));
-          setGigabytes(String(next));
-          setSaved(true);
-        }}
-      >
-        <h3>Proxy files</h3>
-        <p>
-          Finished proxies are cache files stored on this Mac, separate from your
-          camera footage. They stay until they pass the size below. The ones you
-          haven’t played in the longest are deleted first. The clip you have open is
-          kept.
-        </p>
-        <label className="settings-field">
-          Proxy cache (GB)
-          <input
-            className="setup-input"
-            type="number"
-            min={1}
-            max={500}
-            step={1}
-            value={gigabytes}
-            onChange={(event) => {
-              setGigabytes(event.target.value);
-              setSaved(false);
-            }}
-          />
-        </label>
-        <div className="settings-account__row">
-          <Button type="submit" size="2" variant="solid">
-            Save
-          </Button>
-          {saved && <span className="settings-note">Saved on this Mac</span>}
-        </div>
-      </form>
-    </div>
   );
 }
 

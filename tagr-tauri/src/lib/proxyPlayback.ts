@@ -6,29 +6,27 @@ export const PROXY_PLAYBACK_KEY = "tagr.proxyPlayback";
 
 const listeners = new Set<() => void>();
 
-/** Proxy playback stays off until it is turned on. The choice is kept after that. */
+/** Proxy playback is paused. Clips stay on the camera file. */
 export function proxyPlaybackEnabled(): boolean {
-  try {
-    return localStorage.getItem(PROXY_PLAYBACK_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return false;
 }
 
-/** Tell the player whether a finished proxy should replace the camera file. */
+/** Keep the player on the camera file, including a clip that was already on a proxy. */
 export async function syncProxyPlayback(): Promise<void> {
   if (!isTauri()) return;
-  await invoke("set_proxy_playback", { enabled: proxyPlaybackEnabled() });
+  try {
+    localStorage.setItem(PROXY_PLAYBACK_KEY, "0");
+  } catch {
+    // The player still stays on the camera file.
+  }
+  await invoke("set_proxy_playback", { enabled: false });
+  await invoke("player_sync_proxy");
 }
 
-/** Saves the choice, updates the player, and switches the open clip if it needs to. */
-export async function storeProxyPlayback(enabled: boolean): Promise<void> {
-  localStorage.setItem(PROXY_PLAYBACK_KEY, enabled ? "1" : "0");
+/** Proxy playback stays paused. A saved choice cannot turn it back on. */
+export async function storeProxyPlayback(_enabled: boolean): Promise<void> {
   listeners.forEach((listener) => listener());
   await syncProxyPlayback();
-  if (isTauri()) {
-    await invoke("player_sync_proxy");
-  }
 }
 
 export function useProxyPlayback(): boolean {
