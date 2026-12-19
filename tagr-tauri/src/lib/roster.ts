@@ -42,6 +42,48 @@ const NHL_TEAMS: Record<string, string> = {
   capitals: "WSH",
   jets: "WPG",
   mammoth: "UTA",
+  utah: "UTA",
+};
+
+const NBA_TEAMS: Record<string, string> = {
+  hawks: "1610612737",
+  celtics: "1610612738",
+  nets: "1610612751",
+  hornets: "1610612766",
+  bulls: "1610612741",
+  cavaliers: "1610612739",
+  mavericks: "1610612742",
+  mavs: "1610612742",
+  nuggets: "1610612743",
+  pistons: "1610612765",
+  warriors: "1610612744",
+  rockets: "1610612745",
+  pacers: "1610612754",
+  clippers: "1610612746",
+  lakers: "1610612747",
+  grizzlies: "1610612763",
+  heat: "1610612748",
+  bucks: "1610612749",
+  timberwolves: "1610612750",
+  pelicans: "1610612740",
+  knicks: "1610612752",
+  thunder: "1610612760",
+  magic: "1610612753",
+  sixers: "1610612755",
+  suns: "1610612756",
+  blazers: "1610612757",
+  kings: "1610612758",
+  spurs: "1610612759",
+  raptors: "1610612761",
+  jazz: "1610612762",
+  wizards: "1610612764",
+};
+
+const NBA_HOSTS: Record<string, string> = {
+  "celtics.com": "celtics",
+  "heat.com": "heat",
+  "lakers.com": "lakers",
+  "blazers.com": "blazers",
 };
 
 const NHL_POSITIONS: Record<string, string> = {
@@ -136,11 +178,17 @@ function textWithout(root: Element, selector: string): string {
 
 function positionFromLabel(root: Element | null): string {
   if (!root) return "";
-  const marked = root.querySelector(
-    "[data-test-id='s-person-details__bio-stats-person-position-short'], .sidearm-roster-player-position .text-bold, .sidearm-roster-player-position, .rp_position_short",
+  const marked =
+    root.querySelector("[data-test-id='s-person-details__bio-stats-person-position-short']") ??
+    root.querySelector(".sidearm-roster-player-position-long-short.hide-on-medium") ??
+    root.querySelector(".sidearm-roster-player-position .text-bold") ??
+    root.querySelector(".sidearm-roster-player-position") ??
+    root.querySelector(".rp_position_short");
+  if (!marked) return "";
+  return textWithout(
+    marked,
+    ".sr-only, .sidearm-roster-player-height, .sidearm-roster-player-weight, .sidearm-roster-player-custom1, .sidearm-roster-player-custom2, .sidearm-roster-player-custom3",
   );
-  if (marked) return textWithout(marked, ".sr-only, .sidearm-roster-player-height, .sidearm-roster-player-weight");
-  return "";
 }
 
 /** SIDEARM's current sites label every player card link "Name jersey number N full bio". */
@@ -355,10 +403,40 @@ function parseJsonRoster(text: string): RosterPlayer[] {
     const data = JSON.parse(trimmed) as unknown;
     const nhl = parseNhlJson(data);
     if (nhl.length > 0) return nhl;
+    const nba = parseNbaRosterRows(
+      data && typeof data === "object" && !Array.isArray(data)
+        ? (data as { results?: { roster?: unknown } }).results?.roster
+        : undefined,
+    );
+    if (nba.length > 0) return nba;
     return parseMlbApi(data);
   } catch {
     return [];
   }
+}
+
+function parseNbaRosterRows(rows: unknown): RosterPlayer[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const name =
+      (typeof row.displayName === "string" && row.displayName) ||
+      (typeof row.name === "string" && row.name) ||
+      [row.firstName, row.lastName].filter((part) => typeof part === "string" && part).join(" ");
+    if (!name) return [];
+    const number =
+      typeof row.number === "string" || typeof row.number === "number"
+        ? String(row.number)
+        : typeof row.jerseyNumber === "string" || typeof row.jerseyNumber === "number"
+          ? String(row.jerseyNumber)
+          : "";
+    const position =
+      (typeof row.positionAbbreviation === "string" && row.positionAbbreviation) ||
+      (typeof row.position === "string" && row.position) ||
+      "";
+    return [player(name, number, position)];
+  });
 }
 
 function parseNbaNext(html: string): RosterPlayer[] {
@@ -367,27 +445,48 @@ function parseNbaNext(html: string): RosterPlayer[] {
   try {
     const data = JSON.parse(match[1]) as {
       props?: { pageProps?: { rosterData?: { roster?: unknown } } };
+      results?: { roster?: unknown };
     };
-    const rows = data.props?.pageProps?.rosterData?.roster;
-    if (!Array.isArray(rows)) return [];
-    return rows.flatMap((item) => {
-      if (!item || typeof item !== "object") return [];
-      const row = item as Record<string, unknown>;
-      const name =
-        (typeof row.displayName === "string" && row.displayName) ||
-        (typeof row.name === "string" && row.name) ||
-        "";
-      if (!name) return [];
-      const number = typeof row.number === "string" || typeof row.number === "number" ? String(row.number) : "";
-      const position =
-        (typeof row.positionAbbreviation === "string" && row.positionAbbreviation) ||
-        (typeof row.position === "string" && row.position) ||
-        "";
-      return [player(name, number, position)];
-    });
+    const rows = data.props?.pageProps?.rosterData?.roster ?? data.results?.roster;
+    return parseNbaRosterRows(rows);
   } catch {
     return [];
   }
+}
+
+/** Some NBA team pages embed the roster in the HTML after the scripts load their data shape. */
+function parseNbaEmbedded(html: string): RosterPlayer[] {
+  const text = html.replace(/\\"/g, '"');
+  const players: RosterPlayer[] = [];
+  const pattern =
+    /"firstName"\s*:\s*"([^"]+)"\s*,\s*"lastName"\s*:\s*"([^"]+)"\s*,\s*"number"\s*:\s*"([^"]*)"\s*,\s*"position"\s*:\s*"([^"]*)"/g;
+  for (const match of text.matchAll(pattern)) {
+    players.push(player(`${match[1]} ${match[2]}`, match[3], match[4]));
+  }
+  return uniquePlayers(players);
+}
+
+/** Presto roster pages label each player "Name: jersey number N: full bio". */
+function parsePresto(doc: Document): RosterPlayer[] {
+  const players: RosterPlayer[] = [];
+  for (const link of doc.querySelectorAll<HTMLAnchorElement>("a[aria-label]")) {
+    const label = clean(link.getAttribute("aria-label"));
+    const match = /^(.+?):\s*jersey number\s+(\S+)\s*:\s*full bio$/i.exec(label);
+    if (!match) continue;
+    const row = link.closest("tr");
+    let position = "";
+    if (row) {
+      for (const cell of row.querySelectorAll("td, th")) {
+        const labelText = clean(cell.querySelector(".label")?.textContent).toLowerCase();
+        if (labelText.startsWith("pos")) {
+          position = clean(cell.textContent).replace(/^pos\.?:?\s*/i, "");
+          break;
+        }
+      }
+    }
+    players.push(player(match[1], match[2], position));
+  }
+  return uniquePlayers(players);
 }
 
 function sectionPosition(label: string): string {
@@ -415,11 +514,18 @@ function headerCells(table: HTMLTableElement): string[] {
 }
 
 function cellName(cell: Element): string {
-  const link = cell.querySelector(
-    "a[data-resource-id='AthleteName'], a[href*='/player'], a[href*='/players/'], a[href*='/roster/'], a",
-  );
-  const source = link ?? cell;
-  return textWithout(source, ".roster-jersey, .jersey, .sr-only");
+  const links = [
+    ...cell.querySelectorAll<HTMLAnchorElement>(
+      "a[data-resource-id='AthleteName'], a[href*='/player'], a[href*='/players/'], a[href*='/players-roster/'], a[href*='/roster/'], a[href*='/bios/'], a",
+    ),
+  ];
+  for (const link of links) {
+    const text = textWithout(link, ".roster-jersey, .jersey, .sr-only, picture, img, source");
+    if (text) return text;
+    const title = clean(link.getAttribute("title"));
+    if (title) return title;
+  }
+  return textWithout(cell, ".roster-jersey, .jersey, .sr-only, picture, img, source");
 }
 
 function cellNumber(row: Element, numberIndex: number): string {
@@ -521,6 +627,10 @@ export function parseRoster(html: string): RosterPlayer[] {
   if (classic.length > 0) return uniquePlayers(classic);
   const nuxt = parseNuxt(html);
   if (nuxt.length > 0) return nuxt;
+  const presto = parsePresto(doc);
+  if (presto.length > 0) return presto;
+  const embedded = parseNbaEmbedded(html);
+  if (embedded.length > 0) return embedded;
   const mlb = parseMlbHtml(doc);
   if (mlb.length > 0) return mlb;
   return parseTables(doc);
@@ -536,6 +646,17 @@ export function rosterFetchUrl(url: string): string {
       const slug = parts[0]?.toLowerCase() ?? "";
       if (parts[1]?.toLowerCase() === "roster" && NHL_TEAMS[slug]) {
         return `https://api-web.nhle.com/v1/roster/${NHL_TEAMS[slug]}/current`;
+      }
+    }
+    const nbaSlug =
+      host === "nba.com"
+        ? parsed.pathname.split("/").filter(Boolean)[0]?.toLowerCase() ?? ""
+        : NBA_HOSTS[host] ?? "";
+    if (nbaSlug && NBA_TEAMS[nbaSlug]) {
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      const rosterPath = host !== "nba.com" || parts.some((part) => /roster|player/i.test(part));
+      if (rosterPath) {
+        return `https://content-api-prod.nba.com/public/1/leagues/nba/teams/${NBA_TEAMS[nbaSlug]}/roster`;
       }
     }
   } catch {
@@ -593,10 +714,36 @@ async function fillMlbNumbers(
   }
 }
 
+function nbaRosterApi(url: string): string {
+  try {
+    const parsed = new URL(url.trim());
+    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+    const slug =
+      host === "nba.com"
+        ? parsed.pathname.split("/").filter(Boolean)[0]?.toLowerCase() ?? ""
+        : NBA_HOSTS[host] ?? "";
+    const teamId = NBA_TEAMS[slug];
+    return teamId ? `https://content-api-prod.nba.com/public/1/leagues/nba/teams/${teamId}/roster` : "";
+  } catch {
+    return "";
+  }
+}
+
 export async function importRoster(url: string): Promise<RosterPlayer[]> {
   const source = url.trim();
   const html = await invoke<string>("fetch_roster_page", { url: rosterFetchUrl(source) });
-  const players = await fillMlbNumbers(source, html, parseRoster(html));
+  let players = await fillMlbNumbers(source, html, parseRoster(html));
+  if (players.length === 0) {
+    const api = nbaRosterApi(source);
+    if (api) {
+      try {
+        const body = await invoke<string>("fetch_roster_page", { url: api });
+        players = parseRoster(body);
+      } catch {
+        players = [];
+      }
+    }
+  }
   if (players.length === 0) {
     throw new Error("No players found on that roster page.");
   }
