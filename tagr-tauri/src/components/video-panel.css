@@ -344,3 +344,8 @@
   justify-content: center;
   min-height: 30px;
 }
+
+.video-panel .tag-bubbles-slot {
+  margin-top: 10px;
+  padding-top: 2px;
+}

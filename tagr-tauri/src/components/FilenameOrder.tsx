@@ -21,7 +21,7 @@ type FilenameOrderProps = {
 };
 
 function chipStyle(setup: TagSetup, slot: SlotId): CSSProperties | undefined {
-  const color = findCategory(setup, slot)?.color;
+  const color = slot === "game_tag" ? setup.gameTagColor : findCategory(setup, slot)?.color;
   return color ? ({ "--tag-color": color } as CSSProperties) : undefined;
 }
 

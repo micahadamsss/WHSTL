@@ -87,7 +87,7 @@ export default function App() {
       footage.setError(null);
       if (results.length > 0) {
         setRenamePulse((n) => n + 1);
-        window.setTimeout(advance, 720);
+        window.setTimeout(advance, 700);
       } else {
         advance();
       }

@@ -5,7 +5,6 @@ import type { SelectMode } from "../hooks/useFootageSession";
 import type { BinEntry, BinSort, BinView } from "../lib/bin";
 import { cachedThumbnail, requestThumbnail } from "../lib/thumbnails";
 import { GlassPanel } from "./GlassPanel";
-import { GlassSelect } from "./GlassSelect";
 import "./clip-list.css";
 
 const PREVIEW_KEY = "tagr.binPreview";
@@ -45,9 +44,19 @@ export function ClipList({
   const selected = new Set(selectedIndices);
   const count = entries.length;
   const [preview, setPreview] = useState(storedPreview);
+  const [sortMenu, setSortMenu] = useState(false);
+  const sortMenuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     localStorage.setItem(PREVIEW_KEY, String(preview));
   }, [preview]);
+  useEffect(() => {
+    if (!sortMenu) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!sortMenuRef.current?.contains(event.target as Node)) setSortMenu(false);
+    };
+    window.addEventListener("pointerdown", onPointer);
+    return () => window.removeEventListener("pointerdown", onPointer);
+  }, [sortMenu]);
   const countLabel =
     count === 0
       ? "No clips"
@@ -106,18 +115,71 @@ export function ClipList({
                 <GalleryIcon />
               </button>
             </div>
-            <div className="clip-bin__sort">
-              <GlassSelect
-                ariaLabel="Organize clips"
-                value={sort}
-                options={[
-                  { value: "none", label: "None" },
-                  { value: "name", label: "Name" },
-                  { value: "created", label: "Time created" },
-                  { value: "tags", label: "Tags" },
-                ]}
-                onValueChange={(value) => onSortChange(value as BinSort)}
-              />
+            <div className="clip-bin__sort" ref={sortMenuRef}>
+              <div className="clip-bin__sort-pill" role="group" aria-label="Organize clips">
+                <button
+                  type="button"
+                  className={
+                    sort === "created"
+                      ? "clip-bin__sort-choice clip-bin__sort-choice--on"
+                      : "clip-bin__sort-choice"
+                  }
+                  aria-pressed={sort === "created"}
+                  onClick={() => onSortChange("created")}
+                >
+                  Date
+                </button>
+                <button
+                  type="button"
+                  className={
+                    sort === "name"
+                      ? "clip-bin__sort-choice clip-bin__sort-choice--on"
+                      : "clip-bin__sort-choice"
+                  }
+                  aria-pressed={sort === "name"}
+                  onClick={() => onSortChange("name")}
+                >
+                  Name
+                </button>
+              </div>
+              <button
+                type="button"
+                className="clip-bin__sort-more"
+                aria-label="More organize options"
+                aria-expanded={sortMenu}
+                onClick={() => setSortMenu((open) => !open)}
+              >
+                <svg viewBox="0 0 12 12" aria-hidden>
+                  <path d="M2.2 4.2 6 8l3.8-3.8" />
+                </svg>
+              </button>
+              {sortMenu && (
+                <div className="clip-bin__sort-menu" role="menu">
+                  {(
+                    [
+                      ["none", "None"],
+                      ["tags", "Tags"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="menuitem"
+                      className={
+                        sort === value
+                          ? "clip-bin__sort-menu-item clip-bin__sort-menu-item--on"
+                          : "clip-bin__sort-menu-item"
+                      }
+                      onClick={() => {
+                        onSortChange(value);
+                        setSortMenu(false);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

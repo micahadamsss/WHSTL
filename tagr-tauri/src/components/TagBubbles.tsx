@@ -223,38 +223,67 @@ export function TagBubbles({
 
   useLayoutEffect(() => {
     if (renamePulse === 0) return;
-    const row = rowRef.current;
     skipRenameMotion.current = true;
     setCleared(false);
     setGhosts([]);
     setOutgoing(null);
     setFresh([]);
-    if (row) {
-      const rowBox = row.getBoundingClientRect();
-      const gatherX = rowBox.left + rowBox.width / 2;
-      const gatherY = rowBox.top + rowBox.height / 2;
-      for (const el of row.querySelectorAll<HTMLElement>("[data-key]")) {
-        el.style.transition = "none";
-        el.style.transform = "";
-        const box = el.getBoundingClientRect();
-        el.style.setProperty("--gather-x", `${gatherX - (box.left + box.width / 2)}px`);
-        el.style.setProperty("--gather-y", `${gatherY - (box.top + box.height / 2)}px`);
-      }
-    }
     setRenamed(true);
-    const timer = window.setTimeout(() => {
+  }, [renamePulse]);
+
+  useLayoutEffect(() => {
+    if (!renamed) return;
+    const row = rowRef.current;
+    if (!row) return;
+    const chips = [...row.querySelectorAll<HTMLElement>("[data-key]")];
+    const rowBox = row.getBoundingClientRect();
+    const gatherX = rowBox.left + rowBox.width / 2;
+    const gatherY = rowBox.top + rowBox.height / 2;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const el of chips) {
+      el.style.transition = "none";
+      el.style.transform = "translate3d(0, 0, 0) scale(1)";
+      el.style.opacity = "1";
+    }
+    void row.offsetWidth;
+    const moves = chips.map((el) => {
+      const box = el.getBoundingClientRect();
+      return {
+        el,
+        x: gatherX - (box.left + box.width / 2),
+        y: gatherY - (box.top + box.height / 2),
+      };
+    });
+    for (const move of moves) {
+      move.el.style.transition = reduce
+        ? "opacity 160ms ease"
+        : "transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease";
+      move.el.style.transform = reduce
+        ? "translate3d(0, 0, 0) scale(1)"
+        : `translate3d(${move.x}px, ${move.y}px, 0) scale(1)`;
+    }
+    const fade = window.setTimeout(() => {
+      for (const move of moves) {
+        move.el.style.transform = reduce
+          ? "translate3d(0, 0, 0) scale(1)"
+          : `translate3d(${move.x}px, ${move.y}px, 0) scale(0.72)`;
+        move.el.style.opacity = "0";
+      }
+    }, reduce ? 0 : 340);
+    const done = window.setTimeout(() => {
       setRenamed(false);
       setCleared(true);
-      if (!row) return;
-      for (const el of row.querySelectorAll<HTMLElement>("[data-key]")) {
-        el.style.removeProperty("--gather-x");
-        el.style.removeProperty("--gather-y");
+      for (const el of chips) {
         el.style.transition = "";
         el.style.transform = "";
+        el.style.opacity = "";
       }
-    }, 720);
-    return () => window.clearTimeout(timer);
-  }, [renamePulse]);
+    }, 700);
+    return () => {
+      window.clearTimeout(fade);
+      window.clearTimeout(done);
+    };
+  }, [renamed, renamePulse]);
 
   useLayoutEffect(() => {
     if (clipSeen.current === clipKey) return;

@@ -43,7 +43,9 @@
 .tag-bubbles--renamed .tag-bubbles__chip {
   position: relative;
   z-index: 2;
-  animation: tag-bubble-rename 720ms cubic-bezier(0.33, 0.0, 0.2, 1) forwards;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
 }
 
 .tag-bubbles--cleared {
@@ -81,33 +83,9 @@
   }
 }
 
-@keyframes tag-bubble-rename {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 1;
-  }
-  44% {
-    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(1);
-    opacity: 1;
-  }
-  60% {
-    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(1.12);
-    opacity: 1;
-  }
-  74% {
-    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(0.96);
-    opacity: 0.85;
-  }
-  100% {
-    transform: translate3d(var(--gather-x, 0px), var(--gather-y, 0px), 0) scale(0.28);
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tag-bubbles--renamed .tag-bubbles__chip {
-    animation: tag-bubble-out 180ms ease forwards;
+    transition: opacity 160ms ease;
   }
 }
 
@@ -804,7 +782,6 @@ body.chip-dragging * {
 }
 
 .setup-game-tag {
-  --tag-color: #d4d7de;
   grid-column: 1 / -1;
 }
 

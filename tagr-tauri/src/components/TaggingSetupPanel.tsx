@@ -261,9 +261,14 @@ export function SetupDialog({
                       ? "setup-category setup-game-tag"
                       : "setup-category setup-game-tag setup-game-tag--off"
                   }
+                  style={{ "--tag-color": setup.gameTagColor } as CSSProperties}
                 >
                   <div className="setup-category__head">
-                    <span className="tag-category__dot setup-game-tag__dot" aria-hidden />
+                    <ColorDotPicker
+                      label="Game tag"
+                      color={setup.gameTagColor}
+                      onChange={(gameTagColor) => setSetup({ ...setup, gameTagColor })}
+                    />
                     <span className="setup-heading">Game tag</span>
                     <span className="setup-game-tag__state">
                       {hasGameTag(setup) ? "In filename" : "Off"}
@@ -363,21 +368,19 @@ export function SetupDialog({
   );
 }
 
-function CategoryEditor({
-  category,
+function ColorDotPicker({
+  label,
+  color,
   onChange,
-  onRemove,
 }: {
-  category: TagCategory;
-  onChange: (patch: Partial<Omit<TagCategory, "id">>) => void;
-  onRemove: () => void;
+  label: string;
+  color: string;
+  onChange: (color: string) => void;
 }) {
-  const [draft, setDraft] = useState("");
   const [pickingColor, setPickingColor] = useState(false);
   const [pickerStyle, setPickerStyle] = useState<CSSProperties>({});
   const colorRef = useRef<HTMLDivElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
-  const { values } = category;
 
   useLayoutEffect(() => {
     if (!pickingColor) return;
@@ -412,58 +415,79 @@ function CategoryEditor({
   }, [pickingColor]);
 
   return (
+    <div className="tag-category__color" ref={colorRef}>
+      <button
+        type="button"
+        className="tag-category__dot tag-category__dot--pick"
+        aria-label={`${label} color, ${categoryColorName(color)}`}
+        title={categoryColorName(color)}
+        aria-expanded={pickingColor}
+        aria-haspopup="listbox"
+        onClick={() => setPickingColor((open) => !open)}
+      >
+        <span className="tag-category__color-name">{categoryColorName(color)}</span>
+      </button>
+      {pickingColor &&
+        createPortal(
+          <div
+            ref={pickerRef}
+            className="tag-color-picker"
+            role="listbox"
+            aria-label={`${label} colors`}
+            style={pickerStyle}
+          >
+            {CATEGORY_COLORS.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                role="option"
+                aria-selected={color === item.value}
+                aria-label={item.name}
+                title={item.name}
+                className={
+                  color === item.value
+                    ? "tag-color-picker__swatch tag-color-picker__swatch--on"
+                    : "tag-color-picker__swatch"
+                }
+                style={{ background: item.value }}
+                onClick={() => {
+                  onChange(item.value);
+                  setPickingColor(false);
+                }}
+              >
+                <span className="tag-color-picker__name">{item.name}</span>
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
+
+function CategoryEditor({
+  category,
+  onChange,
+  onRemove,
+}: {
+  category: TagCategory;
+  onChange: (patch: Partial<Omit<TagCategory, "id">>) => void;
+  onRemove: () => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const { values } = category;
+
+  return (
     <GlassPanel
       className="setup-category"
       style={{ "--tag-color": category.color } as CSSProperties}
     >
       <div className="setup-category__head">
-        <div className="tag-category__color" ref={colorRef}>
-          <button
-            type="button"
-            className="tag-category__dot tag-category__dot--pick"
-            aria-label={`${category.label} color, ${categoryColorName(category.color)}`}
-            title={categoryColorName(category.color)}
-            aria-expanded={pickingColor}
-            aria-haspopup="listbox"
-            onClick={() => setPickingColor((open) => !open)}
-          >
-            <span className="tag-category__color-name">{categoryColorName(category.color)}</span>
-          </button>
-          {pickingColor &&
-            createPortal(
-              <div
-                ref={pickerRef}
-                className="tag-color-picker"
-                role="listbox"
-                aria-label={`${category.label} colors`}
-                style={pickerStyle}
-              >
-                {CATEGORY_COLORS.map((color) => (
-                  <button
-                    key={color.value}
-                    type="button"
-                    role="option"
-                    aria-selected={category.color === color.value}
-                    aria-label={color.name}
-                    title={color.name}
-                    className={
-                      category.color === color.value
-                        ? "tag-color-picker__swatch tag-color-picker__swatch--on"
-                        : "tag-color-picker__swatch"
-                    }
-                    style={{ background: color.value }}
-                    onClick={() => {
-                      onChange({ color: color.value });
-                      setPickingColor(false);
-                    }}
-                  >
-                    <span className="tag-color-picker__name">{color.name}</span>
-                  </button>
-                ))}
-              </div>,
-              document.body,
-            )}
-        </div>
+        <ColorDotPicker
+          label={category.label}
+          color={category.color}
+          onChange={(color) => onChange({ color })}
+        />
         {category.custom ? (
           <input
             className="setup-category__name"

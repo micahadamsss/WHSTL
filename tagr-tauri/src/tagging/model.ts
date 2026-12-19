@@ -40,6 +40,8 @@ export const APP_ACTION_LABEL: Record<AppAction, string> = {
 
 export type TagSetup = {
   gameTag: string;
+  /** Color for the game tag, chosen the same way as a tag group. */
+  gameTagColor: string;
   separator: Separator;
   /** Left-to-right order of the working filename; categories left out don't appear in it. */
   structure: SlotId[];
@@ -87,6 +89,7 @@ export const CATEGORY_COLORS = [
 export const CATEGORY_PALETTE = CATEGORY_COLORS.map((color) => color.value);
 
 export function categoryColorName(color: string): string {
+  if (color.toLowerCase() === "#d4d7de") return "Silver";
   return (
     CATEGORY_COLORS.find((item) => item.value.toLowerCase() === color.toLowerCase())?.name ?? "Custom"
   );
@@ -170,6 +173,7 @@ function builtInCategories(withSamples: boolean): TagCategory[] {
 
 export const DEFAULT_SETUP: TagSetup = {
   gameTag: "2627MBBvsMSU",
+  gameTagColor: "#d4d7de",
   separator: "_",
   structure: defaultStructure(),
   categories: builtInCategories(true),
@@ -180,6 +184,7 @@ export const DEFAULT_SETUP: TagSetup = {
 
 export const BLANK_SETUP: TagSetup = {
   gameTag: "",
+  gameTagColor: "#d4d7de",
   separator: "_",
   structure: defaultStructure(),
   categories: builtInCategories(false),
@@ -380,6 +385,10 @@ export function normalizeSetup(raw: LegacySetup): TagSetup {
 
   return pruneHotkeys({
     gameTag: String(raw.gameTag ?? DEFAULT_SETUP.gameTag),
+    gameTagColor:
+      typeof raw.gameTagColor === "string" && raw.gameTagColor
+        ? raw.gameTagColor
+        : DEFAULT_SETUP.gameTagColor,
     separator:
       separator === " " || separator === "-" || separator === "." || separator === "_"
         ? separator
@@ -815,7 +824,7 @@ export function exampleFilenameParts(setup: TagSetup): ExampleFilenamePart[] {
     parts.push({
       text: node.text,
       slot: node.slot,
-      color: node.slot === "game_tag" ? undefined : findCategory(setup, node.slot)?.color,
+      color: node.slot === "game_tag" ? setup.gameTagColor : findCategory(setup, node.slot)?.color,
     });
   };
   for (const node of nodes.slice(0, index)) pushNode(node);
