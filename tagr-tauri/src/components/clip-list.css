@@ -1,3 +1,11 @@
+.clip-list-shell,
+.clip-list-shell .glass-panel__inner,
+.clip-list__header,
+.clip-list__meta,
+.clip-bin__tools {
+  overflow: visible;
+}
+
 .clip-list-shell .glass-panel__inner {
   padding: 10px 10px 8px;
 }
@@ -136,6 +144,12 @@
   background: rgba(8, 10, 14, 0.72);
   color: #fff;
   cursor: pointer;
+  transition:
+    background 100ms ease,
+    border-color 100ms ease,
+    color 100ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
 }
 
 .clip-bin__sort-more svg {
@@ -152,7 +166,7 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 8;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   min-width: 88px;
@@ -187,8 +201,8 @@
 }
 
 .clip-bin__view-options {
-  left: 0;
-  right: auto;
+  left: auto;
+  right: 0;
   min-width: 112px;
 }
 
@@ -491,8 +505,8 @@
 .clip-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 8px;
+  gap: calc(4px * var(--clip-scale, 1));
+  padding: calc(8px * var(--clip-scale, 1));
   box-sizing: border-box;
 }
 
@@ -500,7 +514,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(calc(112px * var(--clip-scale, 1)), 1fr));
   align-items: start;
-  gap: 8px;
+  gap: calc(8px * var(--clip-scale, 1));
 }
 
 .clip-row--tile {
@@ -508,8 +522,8 @@
   overflow: hidden;
   flex-direction: column;
   align-items: stretch;
-  gap: 6px;
-  padding: 6px;
+  gap: calc(6px * var(--clip-scale, 1));
+  padding: calc(6px * var(--clip-scale, 1));
 }
 
 .clip-row--tile .clip-row__thumb {
@@ -517,7 +531,7 @@
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--clip-scale, 1));
 }
 
 .clip-row--tile .clip-row__name {
@@ -536,13 +550,17 @@
   user-select: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(8px * var(--clip-scale, 1));
   box-sizing: border-box;
   width: 100%;
   margin: 0;
-  padding: 4px 8px 4px 4px;
+  padding:
+    calc(4px * var(--clip-scale, 1))
+    calc(8px * var(--clip-scale, 1))
+    calc(4px * var(--clip-scale, 1))
+    calc(4px * var(--clip-scale, 1));
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--clip-scale, 1));
   background: transparent;
   color: var(--mist);
   font: inherit;
@@ -584,7 +602,7 @@
   flex: 0 0 calc(42px * var(--clip-scale, 1));
   height: calc(24px * var(--clip-scale, 1));
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--clip-scale, 1));
   background: var(--thumb-bg);
 }
 
