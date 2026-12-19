@@ -161,14 +161,25 @@ function sections(info: ClipInfo): Section[] {
 
 function placePopup(): CSSProperties {
   const margin = 12;
+  const gap = 10;
   const width = 300;
   const height = Math.min(680, window.innerHeight - margin * 2);
-  return {
-    top: Math.max(margin, (window.innerHeight - height) / 2),
-    left: Math.max(margin, (window.innerWidth - width) / 2),
-    width,
-    height,
-  };
+  const panel = document.querySelector(".video-panel")?.getBoundingClientRect();
+  let left = Math.max(margin, window.innerWidth - width - margin);
+  if (panel) {
+    const rightSlot = panel.right + gap;
+    const leftSlot = panel.left - gap - width;
+    const fitsRight = rightSlot + width <= window.innerWidth - margin;
+    const fitsLeft = leftSlot >= margin;
+    if (fitsRight) left = rightSlot;
+    else if (fitsLeft) left = leftSlot;
+    else if (window.innerWidth - panel.right < panel.left) left = margin;
+  }
+  const top = Math.max(
+    margin,
+    Math.min(panel?.top ?? margin, window.innerHeight - height - margin),
+  );
+  return { top, left, width, height };
 }
 
 export function ClipInfoPopup({
@@ -192,7 +203,13 @@ export function ClipInfoPopup({
     const place = () => setStyle(placePopup());
     place();
     window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
+    const panel = document.querySelector(".video-panel");
+    const observer = panel ? new ResizeObserver(place) : null;
+    if (panel && observer) observer.observe(panel);
+    return () => {
+      window.removeEventListener("resize", place);
+      observer?.disconnect();
+    };
   }, [open]);
 
   useEffect(() => {

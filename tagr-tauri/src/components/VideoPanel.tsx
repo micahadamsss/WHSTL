@@ -237,8 +237,6 @@ export function VideoPanel({
     const node = stageRef.current;
     if (!node) return;
     const visible = Boolean(clip) && !blocked && !loadError;
-    const cover = () =>
-      infoOpen ? (document.querySelector(".clip-info-popup")?.getBoundingClientRect() ?? null) : null;
     let raf = 0;
     let stopped = false;
     let followUntil = 0;
@@ -272,7 +270,7 @@ export function VideoPanel({
     const flush = () => {
       raf = 0;
       if (stopped) return;
-      const payload = picturePayload(node, visible, cover());
+      const payload = picturePayload(node, visible);
       if (frameKey(payload) !== lastSent) send(payload);
       if (performance.now() < followUntil) schedule();
     };
@@ -296,7 +294,7 @@ export function VideoPanel({
       window.removeEventListener("pointermove", follow);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [clip, frameReady, blocked, loadError, infoOpen]);
+  }, [clip, frameReady, blocked, loadError]);
 
   useEffect(() => {
     if (!isTauri()) return;
