@@ -353,6 +353,8 @@ export default function App() {
                   muted={muted}
                   onMutedChange={setMuted}
                   covered={setupOpen || settingsOpen || footage.pickingFolder}
+                  setup={tagging.setup}
+                  applied={tagging.applied}
                   onPreviousClip={visibleAt > 0 ? () => stepClip(-1) : undefined}
                   onNextClip={
                     visibleAt >= 0 && visibleAt < entries.length - 1 ? () => stepClip(1) : undefined

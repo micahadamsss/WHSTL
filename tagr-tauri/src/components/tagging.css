@@ -242,23 +242,30 @@ span.tag-choice--removable {
 
 .tagging-panel__enter {
   flex: 0 0 auto;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--mist-muted);
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--ambient-gold) 58%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--ambient-gold) 20%, transparent);
+  color: var(--ambient-gold);
   font: inherit;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 100ms ease, color 100ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
 }
 
 .tagging-panel__enter:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ambient-gold) 32%, transparent);
+  border-color: var(--ambient-gold);
   color: var(--mist);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ambient-gold) 28%, transparent);
 }
 
 .tagging-panel__enter:disabled {
@@ -413,6 +420,28 @@ body.chip-dragging * {
 .tag-choice:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.tagging-panel__action {
+  height: 28px;
+  padding: 0 12px;
+  border-color: color-mix(in srgb, var(--mist) 34%, transparent);
+  background: color-mix(in srgb, var(--mist) 14%, transparent);
+  color: var(--mist);
+  font-weight: 650;
+}
+
+.tagging-panel__action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--mist) 22%, transparent);
+  border-color: color-mix(in srgb, var(--mist) 55%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--mist) 16%, transparent);
+}
+
+.tagging-panel__action:disabled {
+  opacity: 1;
+  color: var(--mist);
+  border-color: color-mix(in srgb, var(--mist) 28%, transparent);
+  background: color-mix(in srgb, var(--mist) 10%, transparent);
 }
 
 .tag-choice__count {
@@ -683,10 +712,43 @@ body.chip-dragging * {
   min-width: 0;
 }
 
-.setup-example {
+.setup-example,
+.filename-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
   font-size: 13px;
+  color: var(--mist);
+}
+
+.filename-example__part {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--tag-color, var(--mist-muted)) 42%, transparent);
+  background: color-mix(in srgb, var(--tag-color, var(--mist-muted)) 18%, transparent);
+  color: var(--mist);
+  font-weight: 650;
+}
+
+.filename-example__part--custom {
+  --tag-color: var(--ambient-gold);
+}
+
+.filename-example__sep,
+.filename-example__ext {
   color: var(--mist-muted);
-  word-break: break-all;
+  font-weight: 600;
+}
+
+.filename-order__example {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 .setup-category .glass-panel__inner {

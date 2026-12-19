@@ -785,14 +785,42 @@ export function filenameAfterTagChange(
   return next === buildWorkingFilename(setup, newTags, "") ? undefined : next;
 }
 
-export function exampleFilename(setup: TagSetup): string {
+export type ExampleFilenamePart = {
+  text: string;
+  slot: SlotId | "custom" | null;
+  color?: string;
+};
+
+/** Sample pieces of the example filename, in the same order the name is built. */
+export function exampleFilenameParts(setup: TagSetup): ExampleFilenamePart[] {
   const applied: AppliedTag[] = [];
   for (const slot of setup.structure) {
     if (slot === "game_tag" || slot === BRACKET_OPEN || slot === BRACKET_CLOSE) continue;
     const value = findCategory(setup, slot)?.values[0];
     if (value) applied.push({ category: slot, value });
   }
-  return `${composeFilename(setup, applied, "NOTE")}.mp4`;
+  const nodes = filenameNodes(setup, applied);
+  const index = customInsertAt(nodes, setup);
+  const parts: ExampleFilenamePart[] = [];
+  const pushNode = (node: NameNode) => {
+    if (!node.text) return;
+    parts.push({
+      text: node.text,
+      slot: node.slot,
+      color: node.slot === "game_tag" ? undefined : findCategory(setup, node.slot)?.color,
+    });
+  };
+  for (const node of nodes.slice(0, index)) pushNode(node);
+  parts.push({ text: "NOTE", slot: "custom" });
+  for (const node of nodes.slice(index)) pushNode(node);
+  return parts;
+}
+
+export function exampleFilename(setup: TagSetup): string {
+  const body = exampleFilenameParts(setup)
+    .map((part) => part.text)
+    .join(setup.separator);
+  return `${body || "untitled"}.mp4`;
 }
 
 type ValueHit = { category: CategoryId; value: string; consumed: number };

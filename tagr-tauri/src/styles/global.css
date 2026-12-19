@@ -140,3 +140,12 @@ button,
 .panel-button.rt-Button:active {
   transform: scale(0.97);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar__item:hover,
+  .sidebar__icon:hover,
+  .settings-nav__item:hover,
+  .panel-button.rt-Button:hover:not(:disabled) {
+    transform: none;
+  }
+}

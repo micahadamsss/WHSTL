@@ -155,6 +155,7 @@ export function TaggingPanel({
         <div className="tagging-panel__tools">
           <TagChip
             color="#c8ccd6"
+            className="tagging-panel__action"
             disabled={!canTag || !filenameEdited}
             onClick={onFilenameReset}
             title="Reset the filename to the tags"
@@ -163,6 +164,7 @@ export function TaggingPanel({
           </TagChip>
           <TagChip
             color="#c8ccd6"
+            className="tagging-panel__action"
             disabled={!canTag || (applied.length === 0 && !filenameEdited)}
             onClick={onClearAll}
             title="Clear every tag and custom text on this clip"

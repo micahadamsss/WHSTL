@@ -4,6 +4,8 @@ import { animateChipShift, chipRects, followChip, insertionIndex, settleChip } f
 import {
   BRACKET_CLOSE,
   BRACKET_OPEN,
+  exampleFilename,
+  exampleFilenameParts,
   findCategory,
   separatorGlyph,
   slotLabel,
@@ -21,6 +23,36 @@ type FilenameOrderProps = {
 function chipStyle(setup: TagSetup, slot: SlotId): CSSProperties | undefined {
   const color = findCategory(setup, slot)?.color;
   return color ? ({ "--tag-color": color } as CSSProperties) : undefined;
+}
+
+/** Colored sample name that follows the chips above it. */
+export function FilenameExample({ setup }: { setup: TagSetup }) {
+  const parts = exampleFilenameParts(setup);
+  const sep = separatorGlyph(setup.separator);
+  return (
+    <span className="filename-example" aria-label={exampleFilename(setup)}>
+      {parts.map((part, index) => (
+        <Fragment key={`${part.slot ?? "part"}-${index}`}>
+          {index > 0 && (
+            <span className="filename-example__sep" aria-hidden>
+              {sep}
+            </span>
+          )}
+          <span
+            className={
+              part.slot === "custom"
+                ? "filename-example__part filename-example__part--custom"
+                : "filename-example__part"
+            }
+            style={part.color ? ({ "--tag-color": part.color } as CSSProperties) : undefined}
+          >
+            {part.text}
+          </span>
+        </Fragment>
+      ))}
+      <span className="filename-example__ext">.mp4</span>
+    </span>
+  );
 }
 
 /** Pointer-driven reorder; HTML5 drag events are unreliable inside the Tauri webview. */
@@ -199,6 +231,10 @@ export function FilenameOrder({ setup, onChange }: FilenameOrderProps) {
           ))}
         </div>
       )}
+      <div className="filename-order__example">
+        <span className="setup-hint">Example</span>
+        <FilenameExample setup={setup} />
+      </div>
     </div>
   );
 }

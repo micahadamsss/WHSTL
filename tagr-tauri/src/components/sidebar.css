@@ -57,14 +57,21 @@
   color: var(--mist-muted);
   cursor: pointer;
   transition:
-    background 120ms ease,
-    color 120ms ease;
+    background 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
 }
 
 .sidebar__icon:hover,
 .sidebar__icon--on {
   background: rgba(255, 255, 255, 0.08);
   color: var(--mist);
+}
+
+.sidebar__icon:hover {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--signal) 28%, transparent);
+  transform: translateY(-1px);
 }
 
 .sidebar__nav {
@@ -89,6 +96,12 @@
   white-space: nowrap;
   overflow: hidden;
   cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
 }
 
 .sidebar--collapsed .sidebar__item {
@@ -99,6 +112,12 @@
 .sidebar__item:hover {
   background: var(--fill-hover);
   color: var(--mist);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--signal) 26%, transparent);
+  transform: translateY(-1px);
+}
+
+.sidebar__item--active:hover {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--signal) 38%, transparent);
 }
 
 .sidebar__item:active {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Button, Flex, Switch } from "@radix-ui/themes";
 import { DragChips } from "./DragChips";
-import { FilenameOrder } from "./FilenameOrder";
+import { FilenameExample, FilenameOrder } from "./FilenameOrder";
 import { TagChip } from "./TagChip";
 import { GlassPanel } from "./GlassPanel";
 import { GlassSelect, type GlassSelectOption } from "./GlassSelect";
@@ -12,7 +12,6 @@ import {
   addCategory,
   BRACKET_CLOSE,
   BRACKET_OPEN,
-  exampleFilename,
   hasGameTag,
   removeCategory,
   setGameTagEnabled,
@@ -248,7 +247,7 @@ export function SetupDialog({
 
                 <div className="setup-field">
                   <span className="setup-heading">Example</span>
-                  <span className="setup-example">{exampleFilename(setup)}</span>
+                  <FilenameExample setup={setup} />
                 </div>
               </div>
 
