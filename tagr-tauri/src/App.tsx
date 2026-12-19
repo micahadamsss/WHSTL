@@ -5,7 +5,7 @@ import { ClipList } from "./components/ClipList";
 import { FootageSelect } from "./components/FootageSelect";
 import { ResizeHandle } from "./components/ResizeHandle";
 import { Sidebar } from "./components/Sidebar";
-import { PLAY_RENAME_COLLECT, TagBubbles } from "./components/TagBubbles";
+import { PLAY_RENAME_COLLECT, RENAME_COLLECT_MS, TagBubbles } from "./components/TagBubbles";
 import { TaggingPanel } from "./components/TaggingPanel";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { SetupDialog, TaggingSetupPanel } from "./components/TaggingSetupPanel";
@@ -87,7 +87,7 @@ export default function App() {
       footage.setError(null);
       if (results.length > 0 && PLAY_RENAME_COLLECT) {
         setRenamePulse((n) => n + 1);
-        window.setTimeout(advance, 700);
+        window.setTimeout(advance, RENAME_COLLECT_MS);
       } else {
         advance();
       }
