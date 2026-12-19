@@ -37,16 +37,16 @@
 }
 
 .panel-button--active.rt-Button {
-  color: var(--ambient-gold);
-  background: color-mix(in srgb, var(--ambient-gold) 14%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--ambient-gold) 55%, transparent),
-    0 0 16px color-mix(in srgb, var(--ambient-gold) 22%, transparent);
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 16px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .panel-button--active.rt-Button:hover {
-  background: color-mix(in srgb, var(--ambient-gold) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--ambient-gold) 62%, transparent),
-    0 0 18px color-mix(in srgb, var(--ambient-gold) 30%, transparent);
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 62%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
 }

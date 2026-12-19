@@ -160,7 +160,13 @@ function sections(info: ClipInfo): Section[] {
   ];
 }
 
-export function ClipInfoPanel({ clip }: { clip: ClipFile | null }) {
+export function ClipInfoPanel({
+  clip,
+  placement = "rail",
+}: {
+  clip: ClipFile | null;
+  placement?: "rail" | "bar";
+}) {
   const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) !== "false");
   const [info, setInfo] = useState<ClipInfo | null>(null);
   const [failed, setFailed] = useState(false);
@@ -192,7 +198,11 @@ export function ClipInfoPanel({ clip }: { clip: ClipFile | null }) {
   return (
     <GlassPanel
       variant="panel"
-      className={open ? "clip-info clip-info--open" : "clip-info clip-info--collapsed"}
+      className={[
+        "clip-info",
+        placement === "bar" ? "clip-info--bar" : "clip-info--rail",
+        open ? "clip-info--open" : "clip-info--collapsed",
+      ].join(" ")}
     >
       <button
         type="button"
@@ -204,7 +214,7 @@ export function ClipInfoPanel({ clip }: { clip: ClipFile | null }) {
       >
         <span className="section-label">Clip info</span>
         <span className="clip-info__chevron" aria-hidden>
-          {open ? "›" : "‹"}
+          {placement === "bar" ? "▾" : open ? "›" : "‹"}
         </span>
       </button>
       {open && (

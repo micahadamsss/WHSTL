@@ -86,16 +86,16 @@
 }
 
 .appearance-card:hover {
-  border-color: color-mix(in srgb, var(--ambient-gold) 45%, var(--control-border));
-  box-shadow: 0 0 18px color-mix(in srgb, var(--ambient-gold) 22%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--control-border));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .appearance-card--on,
 .appearance-card--on:hover {
-  border-color: color-mix(in srgb, var(--ambient-gold) 70%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--ambient-gold) 55%, transparent),
-    0 0 18px color-mix(in srgb, var(--ambient-gold) 28%, transparent);
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 .appearance-card__swatch {
@@ -208,7 +208,7 @@
 .settings-note,
 .settings-status {
   font-size: 13px;
-  color: var(--ambient-gold);
+  color: var(--accent);
 }
 
 .settings-status {
@@ -245,7 +245,7 @@
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
-  color: var(--ambient-gold);
+  color: var(--accent);
 }
 
 .guide-item__title {

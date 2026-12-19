@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@radix-ui/themes";
 import { useAppearance, type ThemeId } from "../lib/appearance";
+import { usePanelLayout, type PanelLayoutId } from "../lib/panelLayout";
 import "./settings.css";
 
 const NAME_KEY = "tagr.profileName";
@@ -184,6 +185,7 @@ function HowTo() {
 
 function Appearance() {
   const { theme, themes, setTheme } = useAppearance();
+  const { layout, layouts, setLayout } = usePanelLayout();
 
   return (
     <div className="settings-page">
@@ -200,6 +202,23 @@ function Appearance() {
             onClick={() => setTheme(item.id as ThemeId)}
           >
             <span className="appearance-card__swatch" style={{ background: item.preview }} />
+            <span className="appearance-card__name">{item.label}</span>
+            <span className="appearance-card__note">{item.note}</span>
+          </button>
+        ))}
+      </div>
+      <h3>Panel layout</h3>
+      <p>Layout 1 is the earlier dashboard. Layout 2 is the current dashboard. Layout 3 is the new arrangement. The choice stays on this Mac.</p>
+      <div className="appearance-grid" role="listbox" aria-label="Panel layout">
+        {layouts.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="option"
+            aria-selected={layout === item.id}
+            className={layout === item.id ? "appearance-card appearance-card--on" : "appearance-card"}
+            onClick={() => setLayout(item.id as PanelLayoutId)}
+          >
             <span className="appearance-card__name">{item.label}</span>
             <span className="appearance-card__note">{item.note}</span>
           </button>

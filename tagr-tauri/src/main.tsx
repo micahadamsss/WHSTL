@@ -7,9 +7,9 @@ import "@radix-ui/themes/styles.css";
 import "./styles/global.css";
 
 function Root() {
-  const { scheme } = useAppearance();
+  const { scheme, radixAccent } = useAppearance();
   return (
-    <Theme appearance={scheme} accentColor="iris" grayColor="slate" radius="large">
+    <Theme appearance={scheme} accentColor={radixAccent} grayColor="slate" radius="large">
       <App />
     </Theme>
   );

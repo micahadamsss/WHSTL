@@ -13,12 +13,12 @@
   background:
     radial-gradient(
       120% 85% at 0% 100%,
-      color-mix(in srgb, var(--ambient-purple) 78%, transparent),
+      color-mix(in srgb, var(--glow) 78%, transparent),
       transparent 62%
     ),
     radial-gradient(
       95% 75% at 100% 0%,
-      color-mix(in srgb, var(--ambient-gold) 62%, transparent),
+      color-mix(in srgb, var(--accent) 62%, transparent),
       transparent 58%
     ),
     var(--ambient-base);
@@ -35,24 +35,24 @@
   transition: background 420ms ease, opacity 420ms ease;
 }
 
-.ambient__bloom--purple {
+.ambient__bloom--glow {
   left: calc(min(38vw, 470px) * -1);
   bottom: calc(min(31vw, 380px) * -1);
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--ambient-purple) 72%, white) 0%,
-    var(--ambient-purple) 34%,
+    color-mix(in srgb, var(--glow) 72%, white) 0%,
+    var(--glow) 34%,
     transparent 66%
   );
 }
 
-.ambient__bloom--gold {
+.ambient__bloom--accent {
   right: calc(min(38vw, 470px) * -1);
   top: calc(min(31vw, 380px) * -1);
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--ambient-gold) 55%, white) 0%,
-    var(--ambient-gold) 32%,
+    color-mix(in srgb, var(--accent) 55%, white) 0%,
+    var(--accent) 32%,
     transparent 62%
   );
   opacity: 0.72;

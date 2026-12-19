@@ -44,11 +44,19 @@ img {
 .app-shell {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 10px;
   height: 100vh;
   padding: 8px 10px 10px;
   overflow: hidden;
+}
+
+.app-shell--layout-2 {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.app-shell--layout-3 {
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(280px, 340px);
 }
 
 .app-shell__main {
@@ -97,6 +105,76 @@ img {
 
 .right-stack .clip-list-shell {
   flex: 1 1 auto;
+  min-height: 0;
+}
+
+.middle-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.above-player,
+.layout3-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  flex: 0 0 auto;
+  align-items: stretch;
+}
+
+.middle-stack__player,
+.layout3-player {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.layout3-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.layout3-player {
+  flex: 1.45 1 0;
+  min-height: 240px;
+}
+
+.layout3-bin {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 150px;
+}
+
+.layout3-filename {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.layout3-filename > *,
+.layout3-bin > *,
+.layout3-player > * {
+  height: 100%;
+  min-height: 0;
+}
+
+.middle-stack .clip-info--bar {
+  flex: 0 0 auto;
+}
+
+.middle-stack .clip-info--bar.clip-info--open {
+  flex: 0 1 38%;
+  max-height: none;
   min-height: 0;
 }
 

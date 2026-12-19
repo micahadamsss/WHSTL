@@ -115,7 +115,7 @@
   justify-content: space-between;
   border-color: rgba(245, 198, 93, 0.45);
   background: rgba(245, 198, 93, 0.1);
-  color: var(--ambient-gold);
+  color: var(--accent);
   opacity: 1;
   cursor: default;
 }
