@@ -208,7 +208,7 @@ function Appearance() {
         ))}
       </div>
       <h3>Panel layout</h3>
-      <p>Layout 1 is the earlier dashboard. Layout 2 is the current dashboard. Layout 3 is the new arrangement. The choice stays on this Mac.</p>
+      <p>Layouts 1 and 2 are the earlier dashboards. Layouts 3 and 4 are the newer arrangements. The choice stays on this Mac.</p>
       <div className="appearance-grid" role="listbox" aria-label="Panel layout">
         {layouts.map((item) => (
           <button

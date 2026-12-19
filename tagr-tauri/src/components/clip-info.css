@@ -1,7 +1,7 @@
 .clip-info--rail {
   align-self: stretch;
-  width: 248px;
-  transition: width 180ms ease;
+  width: 100%;
+  height: 100%;
 }
 
 .clip-info--bar {
@@ -9,8 +9,21 @@
   align-self: stretch;
 }
 
-.clip-info--rail.clip-info--collapsed {
+.clip-info--rail.clip-info--open {
+  width: 100%;
+  max-width: 220px;
+}
+
+.app-shell > .clip-info--rail.clip-info--collapsed {
   width: 56px;
+}
+
+.app-shell > .clip-info--rail.clip-info--open {
+  width: 220px;
+}
+
+.layout-panel .clip-info--rail.clip-info--open {
+  max-width: none;
 }
 
 .clip-info .glass-panel__inner {
@@ -43,17 +56,22 @@
   box-shadow: 0 0 14px color-mix(in srgb, var(--signal) 22%, transparent);
 }
 
-.clip-info--rail.clip-info--collapsed .clip-info__toggle {
-  flex: 1;
-  flex-direction: column;
+.clip-info--collapsed .glass-panel__inner {
+  align-items: center;
   justify-content: flex-start;
-  padding: 8px 0;
+  padding: 12px 8px;
 }
 
-.clip-info--rail.clip-info--collapsed .section-label {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  letter-spacing: 0.16em;
+.clip-info--collapsed .clip-info__toggle {
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.clip-info__icon {
+  display: block;
+  color: var(--mist);
 }
 
 .clip-info--bar .clip-info__chevron {
@@ -119,10 +137,4 @@
   color: var(--mist);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .clip-info--rail {
-    transition: none;
-  }
 }

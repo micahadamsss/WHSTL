@@ -167,7 +167,7 @@ export function ClipInfoPanel({
   clip: ClipFile | null;
   placement?: "rail" | "bar";
 }) {
-  const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) !== "false");
+  const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) === "true");
   const [info, setInfo] = useState<ClipInfo | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -208,14 +208,35 @@ export function ClipInfoPanel({
         type="button"
         className="clip-info__toggle"
         aria-expanded={open}
-        aria-label={open ? "Collapse clip info" : "Expand clip info"}
-        title={open ? "Collapse clip info" : "Expand clip info"}
+        aria-label={open ? "Collapse clip info" : "Show clip info"}
+        title={open ? "Collapse clip info" : "Show clip info"}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="section-label">Clip info</span>
-        <span className="clip-info__chevron" aria-hidden>
-          {placement === "bar" ? "▾" : open ? "›" : "‹"}
-        </span>
+        {open ? (
+          <>
+            <span className="section-label">Clip info</span>
+            <span className="clip-info__chevron" aria-hidden>
+              {placement === "bar" ? "▾" : "›"}
+            </span>
+          </>
+        ) : (
+          <svg
+            className="clip-info__icon"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v6" />
+            <path d="M12 8h.01" />
+          </svg>
+        )}
       </button>
       {open && (
         <div className="clip-info__body">
