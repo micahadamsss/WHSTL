@@ -14,12 +14,12 @@
     radial-gradient(
       120% 85% at 0% 100%,
       var(--ambient-lift),
-      transparent 62%
+      rgb(from var(--ambient-lift) r g b / 0) 62%
     ),
     radial-gradient(
       95% 75% at 100% 0%,
       var(--ambient-lift),
-      transparent 58%
+      rgb(from var(--ambient-lift) r g b / 0) 58%
     ),
     var(--ambient-base);
 }
@@ -40,7 +40,7 @@
     circle,
     var(--ambient-lift) 0%,
     var(--glow) 34%,
-    transparent 66%
+    rgb(from var(--glow) r g b / 0) 66%
   );
 }
 
@@ -51,7 +51,7 @@
     circle,
     var(--ambient-lift) 0%,
     var(--glow) 34%,
-    transparent 62%
+    rgb(from var(--glow) r g b / 0) 62%
   );
   opacity: 1;
 }

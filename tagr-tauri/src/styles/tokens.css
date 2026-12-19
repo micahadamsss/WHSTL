@@ -3,8 +3,8 @@
 [data-theme="ice-purple"][data-mode="dark"] {
   color-scheme: dark;
   --ambient-base: #170d1c;
-  --ambient-lift: #aa64ce;
-  --glow: #a560c7;
+  --ambient-lift: #8f3bba;
+  --glow: #883dad;
   --accent: #dcb1f1;
   --mist: #f6f1f9;
   --mist-muted: #bda8c7;
@@ -41,8 +41,8 @@
 [data-theme="ice-blue"][data-mode="dark"] {
   color-scheme: dark;
   --ambient-base: #091120;
-  --ambient-lift: #4171cd;
-  --glow: #3d69c2;
+  --ambient-lift: #2d57aa;
+  --glow: #31549b;
   --accent: #a3bef5;
   --mist: #edf1f7;
   --mist-muted: #97a6c4;
@@ -76,8 +76,8 @@
 [data-theme="rose"][data-mode="dark"] {
   color-scheme: dark;
   --ambient-base: #1a0e11;
-  --ambient-lift: #d05d7e;
-  --glow: #c45a78;
+  --ambient-lift: #ba365c;
+  --glow: #a93c5b;
   --accent: #f0b0c4;
   --mist: #fbf1f4;
   --mist-muted: #c9a3b0;
@@ -111,8 +111,8 @@
 [data-theme="dusk"][data-mode="dark"] {
   color-scheme: dark;
   --ambient-base: #1c120e;
-  --ambient-lift: #d06f49;
-  --glow: #c46a48;
+  --ambient-lift: #ae512d;
+  --glow: #9e5033;
   --accent: #f0a36a;
   --mist: #f8efe8;
   --mist-muted: #c4a89a;
@@ -146,8 +146,8 @@
 [data-theme="field"][data-mode="dark"] {
   color-scheme: dark;
   --ambient-base: #08140e;
-  --ambient-lift: #327b55;
-  --glow: #1f7a4a;
+  --ambient-lift: #265e41;
+  --glow: #185e39;
   --accent: #7dcea0;
   --mist: #eef6ef;
   --mist-muted: #9bb5a4;
@@ -181,8 +181,8 @@
 [data-theme="graphite"][data-mode="dark"] {
   color-scheme: dark;
   --ambient-base: #141414;
-  --ambient-lift: #8f8f8f;
-  --glow: #858585;
+  --ambient-lift: #707070;
+  --glow: #696969;
   --accent: #dcdcdc;
   --mist: #f2f2f2;
   --mist-muted: #adadad;

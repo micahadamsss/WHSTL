@@ -11,6 +11,18 @@ function readThemePaint() {
   };
 }
 
+function fadeSameHue(color: string) {
+  const value = color.trim();
+  const hex = value.match(/^#([0-9a-f]{6})$/i);
+  if (hex) {
+    const n = Number.parseInt(hex[1], 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, 0)`;
+  }
+  const rgb = value.match(/^rgba?\(\s*([\d.]+)\s*[, ]\s*([\d.]+)\s*[, ]\s*([\d.]+)/i);
+  if (rgb) return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, 0)`;
+  return `rgb(from ${value} r g b / 0)`;
+}
+
 /** Corner washes and blooms painted from the active theme's own lift and glow. */
 export function AmbientBackground() {
   const { theme } = useAppearance();
@@ -23,6 +35,9 @@ export function AmbientBackground() {
     const { base, lift, glow } = readThemePaint();
     if (!base || !lift || !glow) return;
 
+    const liftFade = fadeSameHue(lift);
+    const glowFade = fadeSameHue(glow);
+
     root.style.background = base;
 
     const wash = root.querySelector<HTMLElement>(".ambient__base");
@@ -31,16 +46,16 @@ export function AmbientBackground() {
 
     if (wash) {
       wash.style.background = [
-        `radial-gradient(120% 85% at 0% 100%, ${lift}, transparent 62%)`,
-        `radial-gradient(95% 75% at 100% 0%, ${lift}, transparent 58%)`,
+        `radial-gradient(120% 85% at 0% 100%, ${lift}, ${liftFade} 62%)`,
+        `radial-gradient(95% 75% at 100% 0%, ${lift}, ${liftFade} 58%)`,
         base,
       ].join(", ");
     }
     if (glowBloom) {
-      glowBloom.style.background = `radial-gradient(circle, ${lift} 0%, ${glow} 34%, transparent 66%)`;
+      glowBloom.style.background = `radial-gradient(circle, ${lift} 0%, ${glow} 34%, ${glowFade} 66%)`;
     }
     if (shadeBloom) {
-      shadeBloom.style.background = `radial-gradient(circle, ${lift} 0%, ${glow} 34%, transparent 62%)`;
+      shadeBloom.style.background = `radial-gradient(circle, ${lift} 0%, ${glow} 34%, ${glowFade} 62%)`;
     }
   }, [theme]);
 
