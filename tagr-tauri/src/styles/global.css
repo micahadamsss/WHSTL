@@ -20,6 +20,19 @@ body,
 
 body {
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+img {
+  -webkit-user-drag: none;
 }
 
 /* Radix controls ship their own font. Use the same face as the rest of the app. */

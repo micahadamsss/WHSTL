@@ -513,10 +513,15 @@ fn apply_frame(x: f64, y: f64, width: f64, height: f64, visible: bool) {
             CGPoint::new(x, y),
             CGSize::new(width.max(0.0), height.max(0.0)),
         );
-        // The page reports the picture from its top-left. This webview's coordinates
-        // start at the bottom-left, so the vertical position has to be turned over.
+        // The page reports the picture from the top of the content area, under the
+        // title bar. This view fills the window and starts at the bottom-left, so
+        // the vertical position is measured from the content area, not the title bar.
+        let layout = parent.contentLayoutRect();
         if !webview.isFlipped() {
-            local.origin.y = webview.bounds().size.height - y - local.size.height;
+            local.origin.y = layout.origin.y + layout.size.height - y - local.size.height;
+        } else {
+            let titlebar = webview.bounds().size.height - layout.origin.y - layout.size.height;
+            local.origin.y = y + titlebar;
         }
         let on_screen = parent.convertRectToScreen(webview.convertRect_toView(local, None));
         native.overlay.setFrame_display(on_screen, true);

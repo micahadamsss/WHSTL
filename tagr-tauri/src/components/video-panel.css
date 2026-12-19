@@ -18,6 +18,7 @@
   border-color: transparent;
 }
 
+.video-panel .video-panel__stage,
 .video-panel__stage {
   position: relative;
   min-height: 0;
@@ -124,25 +125,24 @@
   container-type: size;
   border-color: transparent;
   background: transparent;
-  cursor: pointer;
+  cursor: default;
 }
 
-/* Sized to the clip's own aspect ratio so it fills the stage without letterbox bars. */
+/* 16 / 9 has to stay a single number. Dividing by the ratio itself collapses the height. */
 .video-panel__video {
   display: block;
-  position: relative;
+  position: absolute;
+  left: 50%;
+  top: 50%;
   z-index: 1;
-  width: min(100cqw, 100cqh * var(--video-aspect, 1.7778));
-  height: min(100cqh, 100cqw / var(--video-aspect, 1.7778));
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: min(100cqh, calc(100cqw * 9 / 16));
+  transform: translate(-50%, -50%);
   border-radius: 12px;
   object-fit: cover;
   background: transparent;
-  cursor: ew-resize;
+  cursor: default;
   touch-action: none;
-}
-
-.video-panel__video--scrubbing {
-  cursor: grabbing;
 }
 
 /* The native player is positioned over this box, which fills the stage. */
@@ -152,8 +152,9 @@
   pointer-events: none;
 }
 
+/* The picture window owns scrubbing. This box only holds the poster and the loading state. */
 .video-panel__native {
-  pointer-events: auto;
+  pointer-events: none;
   background: transparent;
 }
 
@@ -184,8 +185,8 @@
 /* Real size and opacity, so WebKit still decodes the first frame before the clip is shown. */
 .video-panel__pool {
   position: absolute;
-  width: min(100cqw, 100cqh * var(--video-aspect, 1.7778));
-  height: min(100cqh, 100cqw / var(--video-aspect, 1.7778));
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: min(100cqh, calc(100cqw * 9 / 16));
   opacity: 0;
   pointer-events: none;
   z-index: 0;
@@ -241,8 +242,11 @@
   cursor: default;
 }
 
+.video-panel .video-panel__stage,
 .video-panel__stage {
   position: relative;
+  display: grid;
+  place-items: center;
 }
 
 .video-panel__speed {

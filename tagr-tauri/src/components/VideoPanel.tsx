@@ -119,7 +119,6 @@ export function VideoPanel({
   const [frameReady, setFrameReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [usingProxy, setUsingProxy] = useState(false);
-  const [pictureDrag, setPictureDrag] = useState(false);
   const proxyPlayback = useProxyPlayback();
   const marks = useProxyMarks(clip ? [clip.path] : [], Boolean(clip) && proxyPlayback);
   const mark = clip ? marks.get(clip.path) : undefined;
@@ -355,7 +354,6 @@ export function VideoPanel({
 
   const finishScrub = (seconds: number) => {
     scrubbing.current = false;
-    setPictureDrag(false);
     setTime(seconds);
     void invoke("player_seek", { seconds, exact: true });
     void invoke("player_scrub_drag", { active: false, time: seconds });
@@ -373,36 +371,6 @@ export function VideoPanel({
 
   const onScrubUp = (event: ReactPointerEvent<HTMLInputElement>) => {
     finishScrub(Number(event.currentTarget.value));
-  };
-
-  // The native picture handles the drag. This covers any strip it does not.
-  // Far left is the start of the clip. Far right is the end.
-  const onPictureDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (blocked || !canPlay || duration <= 0 || event.button !== 0) return;
-    const startX = event.clientX;
-    const picture = event.currentTarget;
-    const span = duration;
-    let dragged = false;
-    const onMove = (move: PointerEvent) => {
-      const dx = move.clientX - startX;
-      if (!dragged && Math.abs(dx) < 4) return;
-      if (!dragged) {
-        dragged = true;
-        setPictureDrag(true);
-        beginScrub();
-      }
-      const rect = picture.getBoundingClientRect();
-      const ratio = rect.width > 0 ? (move.clientX - rect.left) / rect.width : 0;
-      const seconds = Math.min(span, Math.max(0, ratio * span));
-      seekWhileDragging(seconds);
-    };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      if (dragged) finishScrub(timeRef.current);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
   };
 
   const sourceLabel = !proxyPlayback
@@ -496,14 +464,7 @@ export function VideoPanel({
               Preview plays in the desktop app ({clip.name}).
             </Text>
           ) : (
-            <div
-              className={
-                pictureDrag
-                  ? "video-panel__video video-panel__native video-panel__video--scrubbing"
-                  : "video-panel__video video-panel__native"
-              }
-              onPointerDown={onPictureDown}
-            >
+            <div className="video-panel__video video-panel__native">
               {loadError ? (
                 <Text color="red" size="2">
                   This clip couldn’t be loaded in the preview.
