@@ -109,12 +109,20 @@
 }
 
 .appearance-card--theme {
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  min-height: 32px;
-  padding: 6px 8px;
+  gap: 4px;
+  padding: 5px;
   border-radius: 10px;
   text-align: center;
+}
+
+.appearance-card__swatch {
+  display: block;
+  width: 100%;
+  height: 28px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 
 .appearance-card__name {

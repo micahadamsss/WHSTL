@@ -13,12 +13,12 @@
   background:
     radial-gradient(
       120% 85% at 0% 100%,
-      color-mix(in srgb, var(--glow) 92%, transparent),
+      var(--ambient-lift),
       transparent 62%
     ),
     radial-gradient(
       95% 75% at 100% 0%,
-      color-mix(in srgb, var(--glow) 88%, transparent),
+      var(--ambient-lift),
       transparent 58%
     ),
     var(--ambient-base);
@@ -40,7 +40,7 @@
   bottom: calc(min(31vw, 380px) * -1);
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--glow) 72%, white) 0%,
+    var(--ambient-lift) 0%,
     var(--glow) 34%,
     transparent 66%
   );
@@ -51,7 +51,7 @@
   top: calc(min(31vw, 380px) * -1);
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--glow) 72%, white) 0%,
+    var(--ambient-lift) 0%,
     var(--glow) 34%,
     transparent 62%
   );

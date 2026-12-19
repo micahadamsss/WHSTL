@@ -206,6 +206,7 @@ function Appearance() {
             }
             onClick={() => setTheme(item.id as ThemeId)}
           >
+            <span className="appearance-card__swatch" style={{ background: item.preview }} />
             <span className="appearance-card__name">{item.label}</span>
           </button>
         ))}
