@@ -20,7 +20,7 @@
   padding: 1.5px;
   background: linear-gradient(
     135deg,
-    var(--panel-border-bright) 0%,
+    var(--panel-corner-bright) 0%,
     rgba(255, 255, 255, 0.12) 16%,
     rgba(255, 255, 255, 0.09) 32%,
     rgba(255, 255, 255, 0.07) 44%,
@@ -28,7 +28,7 @@
     rgba(255, 255, 255, 0.07) 56%,
     rgba(255, 255, 255, 0.09) 68%,
     rgba(255, 255, 255, 0.12) 84%,
-    var(--panel-border-bright) 100%
+    var(--panel-corner-bright) 100%
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,

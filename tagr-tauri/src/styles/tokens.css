@@ -10,6 +10,7 @@
   --mist-muted: #bda8c7;
   --panel-border: rgba(220, 177, 241, 0.16);
   --panel-border-bright: rgba(220, 177, 241, 0.32);
+  --panel-corner-bright: rgba(220, 177, 241, 0.43);
   --panel-surface: rgba(204, 162, 226, 0.05);
   --panel-surface-solid: #1f1325;
   --glass-bg: linear-gradient(
@@ -48,6 +49,7 @@
   --mist-muted: #97a6c4;
   --panel-border: rgba(163, 190, 245, 0.14);
   --panel-border-bright: rgba(163, 190, 245, 0.32);
+  --panel-corner-bright: rgba(163, 190, 245, 0.43);
   --panel-surface: rgba(126, 158, 221, 0.05);
   --panel-surface-solid: #0b1322;
   --glass-bg: linear-gradient(
@@ -83,6 +85,7 @@
   --mist-muted: #c9a3b0;
   --panel-border: rgba(255, 210, 222, 0.14);
   --panel-border-bright: rgba(255, 196, 214, 0.32);
+  --panel-corner-bright: rgba(255, 196, 214, 0.43);
   --panel-surface: rgba(255, 170, 196, 0.05);
   --panel-surface-solid: #24141a;
   --glass-bg: linear-gradient(
@@ -118,6 +121,7 @@
   --mist-muted: #c4a89a;
   --panel-border: rgba(255, 214, 190, 0.14);
   --panel-border-bright: rgba(255, 196, 160, 0.32);
+  --panel-corner-bright: rgba(255, 196, 160, 0.43);
   --panel-surface: rgba(255, 180, 140, 0.05);
   --panel-surface-solid: #241410;
   --glass-bg: linear-gradient(
@@ -153,6 +157,7 @@
   --mist-muted: #9bb5a4;
   --panel-border: rgba(190, 230, 190, 0.14);
   --panel-border-bright: rgba(190, 230, 200, 0.3);
+  --panel-corner-bright: rgba(190, 230, 200, 0.4);
   --panel-surface: rgba(140, 200, 150, 0.05);
   --panel-surface-solid: #0c1812;
   --glass-bg: linear-gradient(
@@ -188,6 +193,7 @@
   --mist-muted: #adadad;
   --panel-border: rgba(220, 220, 220, 0.14);
   --panel-border-bright: rgba(220, 220, 220, 0.3);
+  --panel-corner-bright: rgba(220, 220, 220, 0.4);
   --panel-surface: rgba(196, 196, 196, 0.05);
   --panel-surface-solid: #1c1c1c;
   --glass-bg: linear-gradient(
@@ -220,6 +226,7 @@
   --mist-muted: #6a5d86;
   --panel-border: rgba(80, 56, 140, 0.16);
   --panel-border-bright: rgba(90, 64, 160, 0.28);
+  --panel-corner-bright: rgba(90, 64, 160, 0.37);
   --panel-surface: rgba(255, 255, 255, 0.55);
   --panel-surface-solid: #f7f3ff;
   --glass-bg: linear-gradient(
@@ -252,6 +259,7 @@
   --mist-muted: #5a7386;
   --panel-border: rgba(40, 90, 130, 0.16);
   --panel-border-bright: rgba(50, 110, 150, 0.28);
+  --panel-corner-bright: rgba(50, 110, 150, 0.37);
   --panel-surface: rgba(255, 255, 255, 0.55);
   --panel-surface-solid: #f5fbff;
   --glass-bg: linear-gradient(
@@ -284,6 +292,7 @@
   --mist-muted: #865868;
   --panel-border: rgba(140, 60, 84, 0.16);
   --panel-border-bright: rgba(160, 70, 96, 0.28);
+  --panel-corner-bright: rgba(160, 70, 96, 0.37);
   --panel-surface: rgba(255, 255, 255, 0.55);
   --panel-surface-solid: #fff7f9;
   --glass-bg: linear-gradient(
@@ -316,6 +325,7 @@
   --mist-muted: #866454;
   --panel-border: rgba(140, 72, 48, 0.16);
   --panel-border-bright: rgba(160, 84, 52, 0.28);
+  --panel-corner-bright: rgba(160, 84, 52, 0.37);
   --panel-surface: rgba(255, 255, 255, 0.55);
   --panel-surface-solid: #fff8f4;
   --glass-bg: linear-gradient(
@@ -348,6 +358,7 @@
   --mist-muted: #567464;
   --panel-border: rgba(32, 96, 60, 0.16);
   --panel-border-bright: rgba(36, 112, 70, 0.28);
+  --panel-corner-bright: rgba(36, 112, 70, 0.37);
   --panel-surface: rgba(255, 255, 255, 0.55);
   --panel-surface-solid: #f5fbf7;
   --glass-bg: linear-gradient(
@@ -380,6 +391,7 @@
   --mist-muted: #5e6872;
   --panel-border: rgba(60, 70, 82, 0.16);
   --panel-border-bright: rgba(70, 80, 92, 0.28);
+  --panel-corner-bright: rgba(70, 80, 92, 0.37);
   --panel-surface: rgba(255, 255, 255, 0.55);
   --panel-surface-solid: #f8f9fb;
   --glass-bg: linear-gradient(
@@ -409,6 +421,7 @@
   --mist-muted: #3f4852;
   --panel-border: rgba(255, 255, 255, 0.42);
   --panel-border-bright: rgba(255, 255, 255, 0.62);
+  --panel-corner-bright: rgba(255, 255, 255, 0.83);
   --panel-surface: rgba(255, 255, 255, 0.5);
   --panel-surface-solid: #e8eaee;
   --glass-bg: linear-gradient(
