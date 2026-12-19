@@ -182,6 +182,59 @@ thread_local! {
     static PICTURE_DRAG: Cell<PictureDrag> = const { Cell::new(PictureDrag::EMPTY) };
     /// False while the picture is hidden or a window is covering it.
     static PICTURE_LIVE: Cell<bool> = const { Cell::new(false) };
+    /// Page generation and frame number. A reload starts a new generation.
+    static FRAME_GENERATION: Cell<u64> = const { Cell::new(0) };
+    static FRAME_SEQ: Cell<u64> = const { Cell::new(0) };
+}
+
+fn frame_is_stale(generation: Option<u64>, seq: Option<u64>) -> bool {
+    let (Some(generation), Some(seq)) = (generation, seq) else {
+        return false;
+    };
+    let current_generation = FRAME_GENERATION.with(|slot| slot.get());
+    let current_seq = FRAME_SEQ.with(|slot| slot.get());
+    if generation == current_generation && seq < current_seq {
+        return true;
+    }
+    FRAME_GENERATION.with(|slot| slot.set(generation));
+    FRAME_SEQ.with(|slot| slot.set(seq));
+    false
+}
+
+fn intersect(a: CGRect, b: CGRect) -> CGRect {
+    let x1 = a.origin.x.max(b.origin.x);
+    let y1 = a.origin.y.max(b.origin.y);
+    let x2 = (a.origin.x + a.size.width).min(b.origin.x + b.size.width);
+    let y2 = (a.origin.y + a.size.height).min(b.origin.y + b.size.height);
+    CGRect::new(
+        CGPoint::new(x1, y1),
+        CGSize::new((x2 - x1).max(0.0), (y2 - y1).max(0.0)),
+    )
+}
+
+fn page_rect_on_screen(
+    webview: &NSView,
+    parent: &NSWindow,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) -> CGRect {
+    let mut local = CGRect::new(
+        CGPoint::new(x, y),
+        CGSize::new(width.max(0.0), height.max(0.0)),
+    );
+    // The page reports the picture from the top of the content area, under the
+    // title bar. This view fills the window and starts at the bottom-left, so
+    // the vertical position is measured from the content area, not the title bar.
+    let layout = parent.contentLayoutRect();
+    if !webview.isFlipped() {
+        local.origin.y = layout.origin.y + layout.size.height - y - local.size.height;
+    } else {
+        let titlebar = webview.bounds().size.height - layout.origin.y - layout.size.height;
+        local.origin.y = y + titlebar;
+    }
+    parent.convertRectToScreen(webview.convertRect_toView(local, None))
 }
 
 fn picture_live() -> bool {
@@ -495,7 +548,17 @@ fn attach_host(webview: &NSView) {
     });
 }
 
-fn apply_frame(x: f64, y: f64, width: f64, height: f64, visible: bool) {
+fn apply_frame(
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    visible: bool,
+    clip_x: f64,
+    clip_y: f64,
+    clip_width: f64,
+    clip_height: f64,
+) {
     let host = HOST.with(|slot| slot.borrow().as_ref().map(|host| host.webview));
     let Some(webview_ptr) = host else {
         return;
@@ -509,28 +572,29 @@ fn apply_frame(x: f64, y: f64, width: f64, height: f64, visible: bool) {
         let Some(parent) = webview.window() else {
             return;
         };
-        let mut local = CGRect::new(
-            CGPoint::new(x, y),
-            CGSize::new(width.max(0.0), height.max(0.0)),
-        );
-        // The page reports the picture from the top of the content area, under the
-        // title bar. This view fills the window and starts at the bottom-left, so
-        // the vertical position is measured from the content area, not the title bar.
-        let layout = parent.contentLayoutRect();
-        if !webview.isFlipped() {
-            local.origin.y = layout.origin.y + layout.size.height - y - local.size.height;
+        let picture = page_rect_on_screen(webview, &parent, x, y, width, height);
+        let clip = if clip_width > 2.0 && clip_height > 2.0 {
+            page_rect_on_screen(webview, &parent, clip_x, clip_y, clip_width, clip_height)
         } else {
-            let titlebar = webview.bounds().size.height - layout.origin.y - layout.size.height;
-            local.origin.y = y + titlebar;
-        }
-        let on_screen = parent.convertRectToScreen(webview.convertRect_toView(local, None));
-        native.overlay.setFrame_display(on_screen, true);
-        if let Some(content) = native.overlay.contentView() {
-            native.view.setFrame(content.bounds());
+            picture
+        };
+        // The picture is its own window, so the panel cannot clip it. Keep the
+        // window inside the stage and the app window, and shift the layer so the
+        // visible part still matches the full picture.
+        let mut on_screen = intersect(picture, clip);
+        on_screen = intersect(on_screen, parent.frame());
+        native.overlay.setFrame_display(on_screen, false);
+        if native.overlay.contentView().is_some() {
+            let offset_x = on_screen.origin.x - picture.origin.x;
+            let offset_y = on_screen.origin.y - picture.origin.y;
+            native.view.setFrame(CGRect::new(
+                CGPoint::new(-offset_x, -offset_y),
+                CGSize::new(picture.size.width.max(0.0), picture.size.height.max(0.0)),
+            ));
             // The layer is hosted, so AppKit does not resize it with the view.
             native.layer.setFrame(native.view.bounds());
         }
-        let show = visible && width > 2.0 && height > 2.0;
+        let show = visible && on_screen.size.width > 2.0 && on_screen.size.height > 2.0;
         native.overlay.setAlphaValue(if show { 1.0 } else { 0.0 });
         // A transparent child window still sits above the page and keeps the
         // scrub cursor unless it stops taking the mouse.
@@ -913,9 +977,18 @@ pub fn player_frame(
     width: f64,
     height: f64,
     visible: bool,
+    clip_x: Option<f64>,
+    clip_y: Option<f64>,
+    clip_width: Option<f64>,
+    clip_height: Option<f64>,
+    generation: Option<u64>,
+    seq: Option<u64>,
 ) -> Result<(), String> {
     let window = window(&app)?;
     on_main(&app, move || {
+        if frame_is_stale(generation, seq) {
+            return Ok(());
+        }
         ensure(&window)?;
         // ensure() captured the webview only inside that function. Re-read it.
         let handle = window.window_handle().map_err(|e| e.to_string())?;
@@ -924,7 +997,17 @@ pub fn player_frame(
         };
         let webview = unsafe { &*(appkit.ns_view.as_ptr() as *const NSView) };
         attach_host(webview);
-        apply_frame(x, y, width, height, visible);
+        apply_frame(
+            x,
+            y,
+            width,
+            height,
+            visible,
+            clip_x.unwrap_or(x),
+            clip_y.unwrap_or(y),
+            clip_width.unwrap_or(width),
+            clip_height.unwrap_or(height),
+        );
         Ok(())
     })?
 }

@@ -57,6 +57,41 @@ type PlayerState = {
 
 const SHUTTLE_SPEEDS = [2, 4, 8];
 
+/** Survives a reload so the native picture can ignore frames from the previous page. */
+const FRAME_GENERATION = Date.now();
+let frameSeq = 0;
+
+function nextFrameSeq() {
+  frameSeq += 1;
+  return frameSeq;
+}
+
+function picturePayload(node: HTMLElement, visible: boolean) {
+  const rect = node.getBoundingClientRect();
+  // The stage is wider than the picture. Fit a 16:9 frame inside it so the
+  // native window covers the picture and the panel shows around it.
+  const aspect = 16 / 9;
+  let width = rect.width;
+  let height = width / aspect;
+  if (height > rect.height) {
+    height = rect.height;
+    width = height * aspect;
+  }
+  return {
+    x: rect.left + (rect.width - width) / 2,
+    y: rect.top + (rect.height - height) / 2,
+    width,
+    height,
+    visible,
+    clipX: rect.left,
+    clipY: rect.top,
+    clipWidth: rect.width,
+    clipHeight: rect.height,
+    generation: FRAME_GENERATION,
+    seq: nextFrameSeq(),
+  };
+}
+
 function useDialogOpen() {
   const [open, setOpen] = useState(
     () => typeof document !== "undefined" && document.querySelector('[role="dialog"], .setup-dialog') !== null,
@@ -139,32 +174,63 @@ export function VideoPanel({
     if (!isTauri()) return;
     const node = stageRef.current;
     if (!node) return;
-    const send = () => {
-      const rect = node.getBoundingClientRect();
-      // The stage is wider than the picture. Fit a 16:9 frame inside it so the
-      // native window covers the picture and the panel shows around it.
-      const aspect = 16 / 9;
-      let width = rect.width;
-      let height = width / aspect;
-      if (height > rect.height) {
-        height = rect.height;
-        width = height * aspect;
-      }
-      void invoke("player_frame", {
-        x: rect.left + (rect.width - width) / 2,
-        y: rect.top + (rect.height - height) / 2,
-        width,
-        height,
-        visible: Boolean(clip) && !blocked && !loadError,
-      });
+    const visible = Boolean(clip) && !blocked && !loadError;
+    let raf = 0;
+    let stopped = false;
+    let followUntil = 0;
+    let lastSent = "";
+
+    const schedule = () => {
+      if (stopped || raf) return;
+      raf = requestAnimationFrame(flush);
     };
-    const observer = new ResizeObserver(send);
+
+    const frameKey = (payload: ReturnType<typeof picturePayload>) =>
+      [
+        payload.x,
+        payload.y,
+        payload.width,
+        payload.height,
+        payload.visible,
+        payload.clipX,
+        payload.clipY,
+        payload.clipWidth,
+        payload.clipHeight,
+      ].join(",");
+
+    const send = (payload: ReturnType<typeof picturePayload>) => {
+      lastSent = frameKey(payload);
+      // Do not wait for the previous frame. A drag moves faster than one
+      // round trip, and the native side drops any frame that arrives late.
+      void invoke("player_frame", payload);
+    };
+
+    const flush = () => {
+      raf = 0;
+      if (stopped) return;
+      const payload = picturePayload(node, visible);
+      if (frameKey(payload) !== lastSent) send(payload);
+      if (performance.now() < followUntil) schedule();
+    };
+
+    const follow = () => {
+      followUntil = performance.now() + 220;
+      flush();
+    };
+
+    const observer = new ResizeObserver(follow);
     observer.observe(node);
-    window.addEventListener("resize", send);
-    send();
+    window.addEventListener("resize", follow);
+    window.addEventListener("pointerdown", follow);
+    window.addEventListener("pointermove", follow);
+    follow();
     return () => {
+      stopped = true;
       observer.disconnect();
-      window.removeEventListener("resize", send);
+      window.removeEventListener("resize", follow);
+      window.removeEventListener("pointerdown", follow);
+      window.removeEventListener("pointermove", follow);
+      if (raf) cancelAnimationFrame(raf);
     };
   }, [clip, frameReady, blocked, loadError]);
 
@@ -176,7 +242,15 @@ export function VideoPanel({
       setTime(0);
       setDuration(0);
       void invoke("player_rate", { rate: 0 });
-      void invoke("player_frame", { x: 0, y: 0, width: 0, height: 0, visible: false });
+      void invoke("player_frame", {
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        visible: false,
+        generation: FRAME_GENERATION,
+        seq: nextFrameSeq(),
+      });
       return;
     }
     let cancelled = false;
