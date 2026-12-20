@@ -44,8 +44,6 @@ export default function App() {
   });
   const [autoplay, setAutoplay] = useState(() => localStorage.getItem(AUTOPLAY_KEY) !== "0");
   const [muted, setMuted] = useState(() => localStorage.getItem(MUTED_KEY) === "1");
-  const resumeTyping = useRef(false);
-  const seenClip = useRef<string | null>(null);
   const entries = useMemo(
     () => orderClips(clips, binSort, tagging.tagsByClip, tagging.setup),
     [clips, binSort, tagging.tagsByClip, tagging.setup],
@@ -73,17 +71,18 @@ export default function App() {
 
   const renameAndNext = useCallback(async () => {
     if (renaming.current || !tagging.canTag) return;
-    const keepTyping = document.activeElement === filenameRef.current;
     renaming.current = true;
     const advance = () => {
-      if (keepTyping) resumeTyping.current = true;
-      if (!stepClip(1)) resumeTyping.current = false;
+      stepClip(1);
     };
     try {
       tagging.commitTyping();
       const results = await footage.renameClips(tagging.renamePlan(), tagging.setup.separator);
       tagging.followRenames(results);
-      if (results.length > 0) tagging.noteRename();
+      if (results.length > 0) {
+        tagging.noteRename();
+        filenameRef.current?.blur();
+      }
       footage.setError(null);
       if (results.length > 0 && PLAY_RENAME_COLLECT) {
         setRenamePulse((n) => n + 1);
@@ -138,17 +137,6 @@ export default function App() {
     input.focus();
     input.setSelectionRange(pos, pos);
   }, [tagging]);
-
-  const focusFilenameRef = useRef(focusFilename);
-  focusFilenameRef.current = focusFilename;
-  useEffect(() => {
-    const path = selectedClip?.path ?? "";
-    const previous = seenClip.current;
-    seenClip.current = path;
-    if (previous === null || previous === path || !resumeTyping.current) return;
-    resumeTyping.current = false;
-    focusFilenameRef.current();
-  }, [selectedClip?.path]);
 
   const openedFolder = useRef<string | null>(null);
   useEffect(() => {

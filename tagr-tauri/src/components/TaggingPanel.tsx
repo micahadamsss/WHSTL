@@ -119,8 +119,7 @@ export function TaggingPanel({
           onBlur={onFilenameBlur}
           onKeyDown={(event) => {
             if (event.key === " " || event.code === "Space") event.stopPropagation();
-            // Enter renames and moves on. Keep this field focused so the next clip
-            // is ready to type into, instead of the button taking the keyboard.
+            // Enter renames and moves on. The field is blurred after the rename lands.
             if (event.key === "Enter") {
               event.preventDefault();
               onFilenameSubmit();

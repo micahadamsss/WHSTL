@@ -214,6 +214,8 @@ export function VideoPanel({
   const [infoOpen, setInfoOpen] = useState(false);
   const infoButtonRef = useRef<HTMLButtonElement>(null);
   const blocked = covered || dialogOpen;
+  const blockedRef = useRef(blocked);
+  blockedRef.current = blocked;
   const proxyPlayback = useProxyPlayback();
   const [, setPosterTick] = useState(0);
   const poster = clip ? cachedThumbnail(clip.path) : undefined;
@@ -484,6 +486,20 @@ export function VideoPanel({
       playRef.current = null;
     };
   });
+
+  const togglePlayRef = useRef(togglePlay);
+  togglePlayRef.current = togglePlay;
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    const unlisten = listen("picture-click", () => {
+      if (blockedRef.current) return;
+      togglePlayRef.current();
+    });
+    return () => {
+      void unlisten.then((stop) => stop());
+    };
+  }, []);
 
   const beginScrub = () => {
     scrubbing.current = true;

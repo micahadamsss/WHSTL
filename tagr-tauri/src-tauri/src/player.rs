@@ -25,7 +25,7 @@ use objc2_core_media::CMTime;
 use objc2_foundation::{NSNotification, NSObject, NSString, NSURL};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use serde::Serialize;
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::media;
 use crate::previews;
@@ -210,6 +210,7 @@ thread_local! {
     static LAST_FRAME: Cell<Option<PageFrame>> = const { Cell::new(None) };
     static PARENT_FRAME: Cell<Option<(f64, f64, f64, f64)>> = const { Cell::new(None) };
     static FOLLOW_UNTIL: Cell<f64> = const { Cell::new(0.0) };
+    static APP: RefCell<Option<AppHandle>> = const { RefCell::new(None) };
 }
 
 #[derive(Clone, Copy)]
@@ -277,6 +278,20 @@ fn page_rect_on_screen(
 
 fn picture_live() -> bool {
     PICTURE_LIVE.with(|flag| flag.get())
+}
+
+fn remember_app(app: &AppHandle) {
+    APP.with(|slot| {
+        *slot.borrow_mut() = Some(app.clone());
+    });
+}
+
+fn emit_picture_click() {
+    APP.with(|slot| {
+        if let Some(app) = slot.borrow().as_ref() {
+            let _ = app.emit("picture-click", ());
+        }
+    });
 }
 
 #[derive(Clone, Copy)]
@@ -377,7 +392,11 @@ fn picture_mouse_up(view: &NSView, event: &NSEvent) {
         slot.set(PictureDrag::EMPTY);
         drag
     });
-    if !drag.down || !drag.moved {
+    if !drag.down {
+        return;
+    }
+    if !drag.moved {
+        emit_picture_click();
         return;
     }
     let seconds = picture_time(view, view_x(view, event));
@@ -1151,6 +1170,7 @@ pub fn player_frame(
     generation: Option<u64>,
     seq: Option<u64>,
 ) -> Result<(), String> {
+    remember_app(&app);
     let window = window(&app)?;
     on_main(&app, move || {
         if frame_is_stale(generation, seq) {
@@ -1198,6 +1218,7 @@ pub fn player_frame(
 
 #[tauri::command]
 pub fn player_open(app: AppHandle, path: String) -> Result<(), String> {
+    remember_app(&app);
     let window = window(&app)?;
     on_main(&app, {
         let path = path.clone();
