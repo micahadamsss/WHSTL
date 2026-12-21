@@ -2,12 +2,19 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@radix-ui/themes";
 import { useAppearance, type ThemeId } from "../lib/appearance";
 import { usePanelLayout, type PanelLayoutId } from "../lib/panelLayout";
+import { useLicense } from "../hooks/useLicense";
+import {
+  acceptTeam,
+  checkoutLicense,
+  createTeam,
+  inviteTeam,
+  logoutLicense,
+  refreshLicense,
+  teamSeatPrice,
+} from "../lib/license";
 import "./settings.css";
 
-const NAME_KEY = "tagr.profileName";
-const EMAIL_KEY = "tagr.profileEmail";
-
-type SettingsTab = "guide" | "appearance" | "account" | "subscription";
+type SettingsTab = "guide" | "appearance" | "account" | "subscription" | "team";
 
 function MenuIcon({ children }: { children: ReactNode }) {
   return (
@@ -68,6 +75,18 @@ const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
       </MenuIcon>
     ),
   },
+  {
+    id: "team",
+    label: "Team",
+    icon: (
+      <MenuIcon>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </MenuIcon>
+    ),
+  },
 ];
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
@@ -118,6 +137,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               {tab === "appearance" && <Appearance />}
               {tab === "account" && <Account />}
               {tab === "subscription" && <Subscription />}
+              {tab === "team" && <Team />}
             </div>
           </div>
           <div className="setup-dialog__footer">
@@ -233,63 +253,164 @@ function Appearance() {
 }
 
 function Account() {
-  const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? "");
-  const [email, setEmail] = useState(() => localStorage.getItem(EMAIL_KEY) ?? "");
-  const [saved, setSaved] = useState(false);
-
+  const license = useLicense();
   return (
-    <form
-      className="settings-page"
-      onSubmit={(event) => {
-        event.preventDefault();
-        localStorage.setItem(NAME_KEY, name.trim());
-        localStorage.setItem(EMAIL_KEY, email.trim());
-        setSaved(true);
-      }}
-    >
+    <div className="settings-page">
       <h2>Account</h2>
-      <p>This name and email stay on this Mac. They aren’t sent anywhere.</p>
-      <label className="settings-field">
-        Name
-        <input
-          className="setup-input"
-          value={name}
-          autoComplete="name"
-          onChange={(event) => {
-            setName(event.target.value);
-            setSaved(false);
-          }}
-        />
-      </label>
-      <label className="settings-field">
-        Email
-        <input
-          className="setup-input"
-          type="email"
-          value={email}
-          autoComplete="email"
-          onChange={(event) => {
-            setEmail(event.target.value);
-            setSaved(false);
-          }}
-        />
-      </label>
-      <div className="settings-account__row">
-        <Button type="submit" size="2" variant="solid">
-          Save
-        </Button>
-        {saved && <span className="settings-note">Saved on this Mac</span>}
-      </div>
-    </form>
+      <p>
+        {license?.signedIn
+          ? `${license.name || "Signed in"} · ${license.email}`
+          : "Sign in to use TAGR."}
+      </p>
+      <p>One login covers two Macs.</p>
+      {license?.seats.map((seat) => (
+        <p key={seat.id}>
+          {seat.name}
+          {seat.thisMac ? " · this Mac" : ""}
+        </p>
+      ))}
+      <Button type="button" size="2" variant="soft" onClick={() => void logoutLicense()}>
+        Sign out this Mac
+      </Button>
+    </div>
   );
 }
 
 function Subscription() {
+  const license = useLicense();
+  const users = license?.team?.members.length ?? 1;
+  const trialEnds = license?.trialEndsMs ? new Date(license.trialEndsMs).toLocaleString() : null;
   return (
     <div className="settings-page">
       <h2>Subscription</h2>
-      <p className="settings-status">No subscription</p>
-      <p>TAGR is unlocked on this Mac. There’s nothing to renew or manage yet.</p>
+      <p className="settings-status">
+        {license?.paid
+          ? `Paid · ${license.plan ?? "subscription"}`
+          : license?.trialActive
+            ? "7-day trial"
+            : "Locked"}
+      </p>
+      {license?.trialActive && trialEnds && <p>Trial ends {trialEnds}. No card is needed for the trial.</p>}
+      <p>
+        ${teamSeatPrice(users, false).toFixed(2)}/month or ${teamSeatPrice(users, true).toFixed(2)}/year.
+        The first two team members pay full price. Each additional member is 10% off.
+      </p>
+      {license?.mode === "local" && (
+        <p>Stripe and Keygen keys are not configured. This Mac is using the local test path.</p>
+      )}
+      <div className="settings-account__row">
+        <Button
+          type="button"
+          size="2"
+          variant="solid"
+          onClick={() =>
+            void checkoutLicense("monthly").then(async (result) => {
+              if (result.url) window.open(result.url, "_blank");
+              await refreshLicense();
+            })
+          }
+        >
+          Pay monthly
+        </Button>
+        <Button
+          type="button"
+          size="2"
+          variant="soft"
+          onClick={() =>
+            void checkoutLicense("yearly").then(async (result) => {
+              if (result.url) window.open(result.url, "_blank");
+              await refreshLicense();
+            })
+          }
+        >
+          Pay yearly
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Team() {
+  const license = useLicense();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="settings-page">
+      <h2>Team</h2>
+      <p>Teams live in TAGR. Personal presets stay personal. Shared presets are available to every member.</p>
+      {license?.mode === "local" && (
+        <p>Invite email is stored on this Mac until TAGR_SMTP_URL and TAGR_INVITE_FROM_EMAIL are set.</p>
+      )}
+      {license?.pendingInvites.map((invite) => (
+        <div key={invite.teamId} className="settings-account__row">
+          <p>
+            {invite.from} invited you to {invite.teamName}.
+          </p>
+          <Button type="button" size="1" variant="solid" onClick={() => void acceptTeam(invite.teamId)}>
+            Accept
+          </Button>
+        </div>
+      ))}
+      {!license?.team ? (
+        <form
+          className="settings-page"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setError(null);
+            void createTeam(name).catch((err: unknown) => {
+              setError(err instanceof Error ? err.message : String(err));
+            });
+          }}
+        >
+          <label className="settings-field">
+            Team name
+            <input className="setup-input" value={name} onChange={(event) => setName(event.target.value)} />
+          </label>
+          <Button type="submit" size="2" variant="solid">
+            Create team
+          </Button>
+        </form>
+      ) : (
+        <>
+          <p>
+            {license.team.name} · {license.team.members.length} member
+            {license.team.members.length === 1 ? "" : "s"}
+          </p>
+          {license.team.members.map((member) => (
+            <p key={member}>{member}</p>
+          ))}
+          {license.team.invites.map((invite) => (
+            <p key={invite.email}>Invite pending: {invite.email}</p>
+          ))}
+          <form
+            className="settings-page"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setError(null);
+              void inviteTeam(email)
+                .then(() => setEmail(""))
+                .catch((err: unknown) => {
+                  setError(err instanceof Error ? err.message : String(err));
+                });
+            }}
+          >
+            <label className="settings-field">
+              Invite by email
+              <input
+                className="setup-input"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+            <Button type="submit" size="2" variant="solid">
+              Send invite
+            </Button>
+          </form>
+        </>
+      )}
+      {error && <p>{error}</p>}
     </div>
   );
 }

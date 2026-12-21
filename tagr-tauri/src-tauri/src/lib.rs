@@ -1,6 +1,7 @@
 mod clip_info;
 mod commands;
 mod delete;
+mod license;
 mod media;
 mod player;
 mod previews;
@@ -21,6 +22,18 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             clip_info::clip_info,
             commands::scan_video_folder,
+            license::license_status,
+            license::license_signup,
+            license::license_login,
+            license::license_logout,
+            license::license_release_seat,
+            license::license_checkout,
+            license::license_refresh,
+            license::team_create,
+            license::team_invite,
+            license::team_accept,
+            license::team_save_preset,
+            license::team_delete_preset,
             delete::delete_clips,
             delete::restore_deleted,
             delete::discard_deleted,

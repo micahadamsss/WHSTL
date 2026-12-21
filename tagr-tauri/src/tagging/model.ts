@@ -61,6 +61,8 @@ export type TagPreset = {
   id: string;
   name: string;
   setup: TagSetup;
+  /** Team presets are shared. Personal presets stay on this Mac. */
+  scope?: "personal" | "team";
 };
 
 export type PresetStore = {
@@ -412,6 +414,7 @@ export function loadPresetStore(): PresetStore {
           id: p.id,
           name: presetTitle(String(p.name || "Untitled preset")),
           setup: normalizeSetup(p.setup ?? {}),
+          scope: "personal" as const,
         }));
       if (presets.length > 0) {
         const activeId = presets.some((p) => p.id === parsed.activeId)
@@ -439,7 +442,14 @@ export function loadPresetStore(): PresetStore {
 }
 
 export function savePresetStore(store: PresetStore) {
-  localStorage.setItem(PRESETS_KEY, JSON.stringify(store));
+  const presets = store.presets.filter((preset) => preset.scope !== "team");
+  const activeId = presets.some((preset) => preset.id === store.activeId)
+    ? store.activeId
+    : (presets[0]?.id ?? store.activeId);
+  const defaultId = presets.some((preset) => preset.id === store.defaultId)
+    ? store.defaultId
+    : activeId;
+  localStorage.setItem(PRESETS_KEY, JSON.stringify({ activeId, defaultId, presets }));
 }
 
 /** The built-in basketball preset is named Basketball, without a "Default" prefix. */

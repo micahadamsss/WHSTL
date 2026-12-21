@@ -15,6 +15,7 @@ import {
   tagsFromStem,
   loadPresetStore,
   newPresetId,
+  normalizeSetup,
   removeTag,
   savePresetStore,
   uniquePresetName,
@@ -25,6 +26,8 @@ import {
   type TagSetup,
 } from "../tagging/model";
 import type { ClipFile } from "../types/clip";
+import { useLicense } from "./useLicense";
+import { deleteTeamPreset, saveTeamPreset } from "../lib/license";
 
 function stemOf(clip: ClipFile): string {
   return clip.name.slice(0, clip.name.length - clipExtension(clip.name).length);
@@ -87,6 +90,7 @@ export function useTaggingSession(
   library: ClipFile[],
 ) {
   const [store, setStore] = useState<PresetStore>(() => loadPresetStore());
+  const license = useLicense();
   const [setup, setSetup] = useState<TagSetup>(() => cloneSetup(activePreset(store).setup));
   const [presetName, setPresetName] = useState(() => activePreset(store).name);
   const [byClip, setByClip] = useState<Record<string, AppliedTag[]>>({});
@@ -142,6 +146,32 @@ export function useTaggingSession(
     savePresetStore(store);
   }, [store]);
 
+  useEffect(() => {
+    const teamPresets = (license?.team?.presets ?? []).map((preset) => ({
+      id: preset.id,
+      name: preset.name,
+      setup: normalizeSetup(preset.setup ?? {}),
+      scope: "team" as const,
+    }));
+    setStore((current) => {
+      const personal = current.presets.filter((preset) => preset.scope !== "team");
+      const next = [...personal, ...teamPresets];
+      const same =
+        next.length === current.presets.length &&
+        next.every(
+          (preset, index) =>
+            preset.id === current.presets[index]?.id &&
+            preset.name === current.presets[index]?.name &&
+            JSON.stringify(preset.setup) === JSON.stringify(current.presets[index]?.setup),
+        );
+      if (same) return current;
+      const activeId = next.some((preset) => preset.id === current.activeId)
+        ? current.activeId
+        : (personal[0]?.id ?? next[0]?.id ?? current.activeId);
+      return { ...current, activeId, presets: next };
+    });
+  }, [license?.team]);
+
   const active = activePreset(store);
   const dirty =
     presetName !== active.name || JSON.stringify(setup) !== JSON.stringify(active.setup);
@@ -174,6 +204,7 @@ export function useTaggingSession(
 
   const savePreset = useCallback(() => {
     const name = presetName.trim() || "Untitled preset";
+    const active = store.presets.find((preset) => preset.id === store.activeId);
     setStore((current) => ({
       ...current,
       defaultId: current.activeId,
@@ -182,6 +213,14 @@ export function useTaggingSession(
       ),
     }));
     setPresetName(name);
+    if (active?.scope === "team") {
+      void saveTeamPreset(active.id, name, cloneSetup(setup));
+    }
+  }, [presetName, setup, store.activeId, store.presets]);
+
+  const sharePreset = useCallback(() => {
+    const name = presetName.trim() || "Untitled preset";
+    void saveTeamPreset(null, name, cloneSetup(setup));
   }, [presetName, setup]);
 
   const makeDefault = useCallback(() => {
@@ -195,6 +234,8 @@ export function useTaggingSession(
 
   const deletePreset = useCallback(() => {
     if (store.presets.length <= 1) return;
+    const active = store.presets.find((preset) => preset.id === store.activeId);
+    if (active?.scope === "team") void deleteTeamPreset(active.id);
     const remaining = store.presets.filter((p) => p.id !== store.activeId);
     const next = remaining[0];
     const defaultId =
@@ -508,6 +549,8 @@ export function useTaggingSession(
     selectPreset,
     newPreset,
     savePreset,
+    sharePreset,
+    canSharePreset: Boolean(license?.team),
     makeDefault,
     discardChanges,
     deletePreset,

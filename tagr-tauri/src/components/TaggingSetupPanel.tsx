@@ -172,7 +172,7 @@ export function SetupDialog({
                       { value: NEW_PRESET, label: "New Preset", dividerAfter: true },
                       ...session.presets.map((preset) => ({
                         value: preset.id,
-                        label: preset.name,
+                        label: preset.scope === "team" ? `${preset.name} · Team` : preset.name,
                       })),
                     ]}
                     onValueChange={(value) => {
@@ -345,6 +345,11 @@ export function SetupDialog({
                 {!session.dirty && !session.isDefaultProfile && (
                   <Button size="2" variant="soft" color="gray" onClick={session.makeDefault}>
                     Make default
+                  </Button>
+                )}
+                {session.canSharePreset && (
+                  <Button size="2" variant="soft" color="gray" onClick={session.sharePreset}>
+                    Share with team
                   </Button>
                 )}
                 <Button

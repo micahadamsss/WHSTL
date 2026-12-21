@@ -15,6 +15,9 @@ import { useTaggingSession } from "./hooks/useTaggingSession";
 import { hotkeyLabel, isTypingTarget } from "./tagging/hotkeys";
 import { orderClips, type BinSort, type BinView } from "./lib/bin";
 import { usePanelLayout } from "./lib/panelLayout";
+import { useLicense } from "./hooks/useLicense";
+import { LicenseGate } from "./components/LicenseGate";
+import "./components/license.css";
 
 const BIN_VIEW_KEY = "tagr.binView";
 const BIN_SORT_KEY = "tagr.binSort";
@@ -26,6 +29,7 @@ export default function App() {
   const { layout } = usePanelLayout();
   const { clips, selectedIndex, selectedIndices, selectedClip, selectedClips } = footage;
   const tagging = useTaggingSession(selectedClip, selectedClips, clips);
+  const license = useLicense();
   const [setupOpen, setSetupOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const playRef = useRef<(() => void) | null>(null);
@@ -195,6 +199,7 @@ export default function App() {
 
   useEffect(() => {
     if (setupOpen || settingsOpen) return;
+    if (!license || license.locked || !license.signedIn) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat) return;
       const typing = isTypingTarget(event.target);
@@ -288,6 +293,7 @@ export default function App() {
     stepClip,
     focusFilename,
     tagging,
+    license,
   ]);
 
   const nextClip = visibleAt >= 0 ? (entries[visibleAt + 1]?.clip ?? null) : null;
@@ -296,6 +302,8 @@ export default function App() {
   return (
     <>
       <AmbientBackground />
+      {!license && <div className="license-gate" />}
+      {license && (license.locked || !license.signedIn) && <LicenseGate status={license} />}
       <div className={`app-shell app-shell--layout-${layout}`}>
         <Sidebar
           settingsOpen={settingsOpen}
